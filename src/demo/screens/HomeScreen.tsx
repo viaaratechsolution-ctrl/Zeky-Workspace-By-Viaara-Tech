@@ -18,12 +18,14 @@ import { motion } from 'motion/react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatRelativeDue } from '../../utils/dates';
+import { useMotionProfile } from '../../utils/motion';
 import {
   DemoScreenId,
   IndustryConfig,
   PerformancePeriod,
   RuntimeTask,
 } from '../demoTypes';
+import { filterTasksByPeriod } from '../demoUtils';
 
 interface HomeScreenProps {
   industry: IndustryConfig;
@@ -34,23 +36,7 @@ interface HomeScreenProps {
   onShowToast: (msg: string) => void;
 }
 
-export function filterTasksByPeriod(
-  tasks: RuntimeTask[],
-  period: PerformancePeriod
-): RuntimeTask[] {
-  if (period === 'today') {
-    return tasks.filter((t) => t.dueOffsetDays === 0);
-  }
-  if (period === 'week') {
-    return tasks.filter((t) => t.dueOffsetDays >= -1 && t.dueOffsetDays <= 7);
-  }
-  if (period === 'month') {
-    return tasks.filter((t) => Math.abs(t.dueOffsetDays) <= 30);
-  }
-  return tasks;
-}
-
-export const HomeScreen: React.FC<HomeScreenProps> = ({
+export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   industry,
   tasks,
   onNavigate,
@@ -59,6 +45,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onShowToast,
 }) => {
   const { lang, pick } = useLanguage();
+  const { isLiteMode, prefersReducedMotion } = useMotionProfile();
+  const minimalMotion = isLiteMode || prefersReducedMotion;
   const [period, setPeriod] = useState<PerformancePeriod>('all');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteRole, setInviteRole] = useState<'viewer' | 'member' | 'manager' | 'admin'>('member');
@@ -99,7 +87,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--phone-bg)] text-start">
       {/* Pinned Period Filter Chips */}
       <div className="shrink-0 bg-[var(--phone-surface)] border-b border-[var(--phone-border)] px-3.5 py-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll-x no-scrollbar">
           {periods.map((p) => {
             const active = period === p.id;
             return (
@@ -222,6 +210,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <img
                       src={member.avatar}
                       alt={pick(member.name.ar, member.name.en)}
+                      width={36}
+                      height={36}
+                      loading="lazy"
+                      decoding="async"
                       className="size-9 rounded-full object-cover shrink-0 ring-1 ring-slate-200"
                     />
                   ) : (
@@ -297,16 +289,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="space-y-2">
               {priorityTasks.map((task, idx) => {
                 const due = formatRelativeDue(task.dueOffsetDays, lang);
-                return (
-                  <motion.button
-                    key={task.id}
-                    type="button"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.16), ease: 'easeOut' }}
-                    onClick={() => onOpenTask(task.id)}
-                    className="w-full text-start rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] hover:border-[var(--phone-accent)] p-3.5 transition cursor-pointer space-y-1.5 shadow-2xs"
-                  >
+                const cardInner = (
+                  <>
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-[13px] font-bold text-slate-900 leading-snug">
                         {pick(task.title.ar, task.title.en)}
@@ -327,6 +311,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         {due.short}
                       </span>
                     </div>
+                  </>
+                );
+
+                if (minimalMotion) {
+                  return (
+                    <button
+                      key={task.id}
+                      type="button"
+                      onClick={() => onOpenTask(task.id)}
+                      className="w-full text-start rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] hover:border-[var(--phone-accent)] p-3.5 transition cursor-pointer space-y-1.5 shadow-2xs"
+                    >
+                      {cardInner}
+                    </button>
+                  );
+                }
+
+                return (
+                  <motion.button
+                    key={task.id}
+                    type="button"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.16), ease: 'easeOut' }}
+                    onClick={() => onOpenTask(task.id)}
+                    className="w-full text-start rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] hover:border-[var(--phone-accent)] p-3.5 transition cursor-pointer space-y-1.5 shadow-2xs"
+                  >
+                    {cardInner}
                   </motion.button>
                 );
               })}
@@ -340,7 +351,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         type="button"
         onClick={onOpenCreateTask}
         aria-label={pick('مهمة جديدة', 'New task')}
-        className="fab-pulse-once absolute bottom-3 end-3 z-20 size-12 rounded-2xl bg-[var(--phone-accent)] text-white shadow-lg flex items-center justify-center transition hover:scale-105 cursor-pointer"
+        className={`${minimalMotion ? '' : 'fab-pulse-once '}absolute bottom-3 end-3 z-20 size-12 rounded-2xl bg-[var(--phone-accent)] text-white shadow-lg flex items-center justify-center transition hover:scale-105 cursor-pointer`}
       >
         <Plus className="size-6 stroke-[2.5]" />
       </button>
@@ -466,4 +477,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
     </div>
   );
-};
+});
+
+export default HomeScreen;

@@ -1,13 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useMotionProfile } from '../utils/motion';
 
 interface ScrollProgressBarProps {
   navigationTick?: number;
 }
 
-export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ navigationTick = 0 }) => {
+export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = React.memo(
+  ({ navigationTick = 0 }) => {
+    const { isLiteMode, prefersReducedMotion } = useMotionProfile();
+
+    if (isLiteMode || prefersReducedMotion) {
+      return null;
+    }
+
+    return <ScrollProgressBarDesktop navigationTick={navigationTick} />;
+  }
+);
+
+const ScrollProgressBarDesktop: React.FC<ScrollProgressBarProps> = ({ navigationTick = 0 }) => {
   const { isRtl } = useLanguage();
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const [sweeping, setSweeping] = useState(false);
 
   useEffect(() => {
@@ -16,10 +29,12 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ navigation
 
     const update = () => {
       rafId = null;
+      const el = barRef.current;
+      if (!el) return;
       const doc = document.documentElement;
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
       const next = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      setProgress(next);
+      el.style.transform = `scaleX(${next.toFixed(4)})`;
     };
 
     const onScroll = () => {
@@ -49,16 +64,15 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ navigation
 
   return (
     <>
-      {/* Continuous Reading Scroll Indicator */}
+      {/* Continuous Reading Scroll Indicator (DOM ref updated directly inside rAF, zero React re-renders) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2.5px] overflow-hidden"
       >
         <div
-          className={`h-full w-full bg-primary transition-transform duration-75 ease-out ${
-            isRtl ? 'origin-right' : 'origin-left'
-          }`}
-          style={{ transform: `scaleX(${progress})` }}
+          ref={barRef}
+          className={`h-full w-full bg-primary ${isRtl ? 'origin-right' : 'origin-left'}`}
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 

@@ -12,7 +12,7 @@ import {
   PerformancePeriod,
   RuntimeTask,
 } from '../demoTypes';
-import { filterTasksByPeriod } from './HomeScreen';
+import { filterTasksByPeriod } from '../demoUtils';
 
 interface PerformanceScreenProps {
   industry: IndustryConfig;
@@ -21,7 +21,7 @@ interface PerformanceScreenProps {
   onShowToast: (msg: string) => void;
 }
 
-export const PerformanceScreen: React.FC<PerformanceScreenProps> = ({
+export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
   industry,
   tasks,
   onShowToast,
@@ -83,7 +83,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = ({
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--phone-bg)] text-start">
       {/* Pinned Period Filter Chips */}
       <div className="shrink-0 bg-[var(--phone-surface)] border-b border-[var(--phone-border)] px-3.5 py-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll-x no-scrollbar">
           {periods.map((p) => {
             const active = period === p.id;
             return (
@@ -239,6 +239,10 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = ({
                         <img
                           src={member.avatar}
                           alt={pick(member.name.ar, member.name.en)}
+                          width={36}
+                          height={36}
+                          loading="lazy"
+                          decoding="async"
                           className="size-9 rounded-full object-cover ring-1 ring-slate-200"
                         />
                       ) : (
@@ -335,4 +339,6 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = ({
       </div>
     </div>
   );
-};
+});
+
+export default PerformanceScreen;

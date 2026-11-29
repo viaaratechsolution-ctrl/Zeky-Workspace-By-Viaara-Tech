@@ -1,18 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { INDUSTRIES } from '../data/industries';
+import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
 import { INDUSTRY_ICONS } from '../utils/icons';
+import { useMotionProfile } from '../utils/motion';
 
 interface IndustryMarqueeProps {
   onNavigate: (path: string) => void;
 }
 
-export const IndustryMarquee: React.FC<IndustryMarqueeProps> = ({ onNavigate }) => {
+export const IndustryMarquee: React.FC<IndustryMarqueeProps> = React.memo(({ onNavigate }) => {
   const { pick } = useLanguage();
+  const { isLiteMode, prefersReducedMotion } = useMotionProfile();
+  const isStatic = isLiteMode || prefersReducedMotion;
+
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(true);
 
   useEffect(() => {
+    if (isStatic) return;
     const el = wrapperRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
@@ -21,9 +26,14 @@ export const IndustryMarquee: React.FC<IndustryMarqueeProps> = ({ onNavigate }) 
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isStatic]);
 
-  const renderItem = (slug: string, iconKey: keyof typeof INDUSTRY_ICONS, label: string, keyPrefix: string) => {
+  const renderItem = (
+    slug: string,
+    iconKey: keyof typeof INDUSTRY_ICONS,
+    label: string,
+    keyPrefix: string
+  ) => {
     const Icon = INDUSTRY_ICONS[iconKey];
     return (
       <a
@@ -41,6 +51,21 @@ export const IndustryMarquee: React.FC<IndustryMarqueeProps> = ({ onNavigate }) 
     );
   };
 
+  if (isStatic) {
+    return (
+      <div
+        aria-label={pick('شريط القطاعات المدعومة', 'Supported industries strip')}
+        className="relative border-t border-[var(--border)] bg-[var(--card-subtle)] py-3"
+      >
+        <div className="viaara-container flex items-center gap-2.5 overflow-x-auto touch-scroll-x no-scrollbar">
+          {INDUSTRY_SUMMARIES.map((ind) =>
+            renderItem(ind.slug, ind.icon, pick(ind.name.ar, ind.name.en), 'static')
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={wrapperRef}
@@ -49,15 +74,15 @@ export const IndustryMarquee: React.FC<IndustryMarqueeProps> = ({ onNavigate }) 
       className="marquee-wrapper relative overflow-hidden border-t border-[var(--border)] bg-[var(--card-subtle)] py-3"
     >
       <div className="marquee-track flex items-center gap-3 motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:w-full motion-reduce:px-4">
-        {INDUSTRIES.map((ind) =>
+        {INDUSTRY_SUMMARIES.map((ind) =>
           renderItem(ind.slug, ind.icon, pick(ind.name.ar, ind.name.en), 'a')
         )}
         <div className="flex items-center gap-3 motion-reduce:hidden" aria-hidden="true">
-          {INDUSTRIES.map((ind) =>
+          {INDUSTRY_SUMMARIES.map((ind) =>
             renderItem(ind.slug, ind.icon, pick(ind.name.ar, ind.name.en), 'b')
           )}
         </div>
       </div>
     </div>
   );
-};
+});

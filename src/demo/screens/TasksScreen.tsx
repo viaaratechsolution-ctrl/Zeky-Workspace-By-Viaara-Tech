@@ -10,6 +10,7 @@ import { motion } from 'motion/react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatRelativeDue, getCalendarMonthGrid } from '../../utils/dates';
+import { useMotionProfile } from '../../utils/motion';
 import {
   DemoScreenId,
   IndustryConfig,
@@ -31,7 +32,7 @@ interface TasksScreenProps {
   onNavigate: (screen: DemoScreenId) => void;
 }
 
-export const TasksScreen: React.FC<TasksScreenProps> = ({
+export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
   industry,
   tasks,
   teamMap,
@@ -43,6 +44,8 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
   onOpenCreateTask,
 }) => {
   const { lang, pick } = useLanguage();
+  const { isLiteMode, prefersReducedMotion } = useMotionProfile();
+  const minimalMotion = isLiteMode || prefersReducedMotion;
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
   const pendingCount = tasks.filter(
@@ -141,7 +144,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         </div>
 
         {/* Pinned Horizontal Filter Chips Row (Status + Branch) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll-x no-scrollbar">
           {statusChips.map((chip) => {
             const isActive = activeStatus === chip.id;
             return (
@@ -307,16 +310,8 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
               const prio = getPriorityBadge(task.priority);
               const due = formatRelativeDue(task.dueOffsetDays, lang);
 
-              return (
-                <motion.button
-                  key={task.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2), ease: 'easeOut' }}
-                  onClick={() => onOpenTask(task.id)}
-                  className="w-full text-start rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] hover:border-[var(--phone-accent)] p-3.5 transition cursor-pointer space-y-2.5 shadow-2xs"
-                >
+              const cardContent = (
+                <>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span className={`rounded-lg px-2 py-0.5 text-[12px] font-bold ${prio.cls}`}>
@@ -346,6 +341,10 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                         <img
                           src={assignee.avatar}
                           alt={pick(assignee.name.ar, assignee.name.en)}
+                          width={24}
+                          height={24}
+                          loading="lazy"
+                          decoding="async"
                           className="size-6 rounded-full object-cover shrink-0 ring-1 ring-slate-200"
                         />
                       ) : (
@@ -365,6 +364,33 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
                       {due.short}
                     </span>
                   </div>
+                </>
+              );
+
+              if (minimalMotion) {
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => onOpenTask(task.id)}
+                    className="w-full text-start rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] hover:border-[var(--phone-accent)] p-3.5 transition cursor-pointer space-y-2.5 shadow-2xs"
+                  >
+                    {cardContent}
+                  </button>
+                );
+              }
+
+              return (
+                <motion.button
+                  key={task.id}
+                  type="button"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2), ease: 'easeOut' }}
+                  onClick={() => onOpenTask(task.id)}
+                  className="w-full text-start rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] hover:border-[var(--phone-accent)] p-3.5 transition cursor-pointer space-y-2.5 shadow-2xs"
+                >
+                  {cardContent}
                 </motion.button>
               );
             })}
@@ -377,10 +403,12 @@ export const TasksScreen: React.FC<TasksScreenProps> = ({
         type="button"
         onClick={onOpenCreateTask}
         aria-label={pick('مهمة جديدة', 'New task')}
-        className="fab-pulse-once absolute bottom-3 end-3 z-20 size-12 rounded-2xl bg-[var(--phone-accent)] text-white shadow-lg flex items-center justify-center transition hover:scale-105 cursor-pointer"
+        className={`${minimalMotion ? '' : 'fab-pulse-once '}absolute bottom-3 end-3 z-20 size-12 rounded-2xl bg-[var(--phone-accent)] text-white shadow-lg flex items-center justify-center transition hover:scale-105 cursor-pointer`}
       >
         <Plus className="size-6 stroke-[2.5]" />
       </button>
     </div>
   );
-};
+});
+
+export default TasksScreen;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Brain, Cloud, Code2, Palette, Smartphone, Workflow } from 'lucide-react';
-import { useLanguage } from '../i18n/LanguageContext';
 import { Reveal } from '../components/Reveal';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const SERVICE_ICONS = {
   code: Code2,
@@ -16,7 +16,7 @@ interface AboutSectionProps {
   altSurface?: boolean;
 }
 
-export const AboutSection: React.FC<AboutSectionProps> = ({ altSurface = false }) => {
+export const AboutSection: React.FC<AboutSectionProps> = React.memo(({ altSurface = false }) => {
   const { lang, t } = useLanguage();
   const about = t.about;
   const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
@@ -25,7 +25,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ altSurface = false }
     <section
       id="about"
       aria-labelledby="about-heading"
-      className={`section-divider-glow scroll-mt-24 ${
+      className={`section-divider-glow section-cv scroll-mt-24 ${
         altSurface ? 'section-surface-alt' : ''
       }`}
     >
@@ -73,4 +73,6 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ altSurface = false }
       </div>
     </section>
   );
-};
+});
+
+export default AboutSection;

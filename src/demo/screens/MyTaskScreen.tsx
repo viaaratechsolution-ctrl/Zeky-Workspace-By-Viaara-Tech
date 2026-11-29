@@ -22,7 +22,7 @@ interface MyTaskScreenProps {
   onNavigate: (screen: DemoScreenId) => void;
 }
 
-export const MyTaskScreen: React.FC<MyTaskScreenProps> = ({
+export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
   tasks,
   activeTask,
   onSelectTask,
@@ -49,7 +49,7 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = ({
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--phone-bg)] text-start">
       {/* Pinned Task Switcher Chips */}
       <div className="shrink-0 bg-[var(--phone-surface)] border-b border-[var(--phone-border)] px-3.5 py-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll-x no-scrollbar">
           {tasks.slice(0, 5).map((t) => {
             const isSelected = t.id === activeTask.id;
             return (
@@ -195,4 +195,6 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = ({
       </div>
     </div>
   );
-};
+});
+
+export default MyTaskScreen;

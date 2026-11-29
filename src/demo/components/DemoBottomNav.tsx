@@ -9,7 +9,7 @@ interface DemoBottomNavProps {
   unreadChatCount?: number;
 }
 
-export const DemoBottomNav: React.FC<DemoBottomNavProps> = ({
+export const DemoBottomNav: React.FC<DemoBottomNavProps> = React.memo(({
   activeScreen,
   onSelect,
   unreadChatCount = 0,
@@ -93,4 +93,4 @@ export const DemoBottomNav: React.FC<DemoBottomNavProps> = ({
       })}
     </nav>
   );
-};
+});

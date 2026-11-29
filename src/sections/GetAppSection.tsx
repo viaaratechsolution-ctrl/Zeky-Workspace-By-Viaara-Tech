@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   CheckSquare,
@@ -6,9 +6,11 @@ import {
   MessageSquare,
   Mic,
 } from 'lucide-react';
-import { QrCodeSvg } from '../components/QrCodeSvg';
 import { Reveal } from '../components/Reveal';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useMotionProfile } from '../utils/motion';
+
+const LazyQrCodeCard = lazy(() => import('../components/QrCodeCard'));
 
 interface GetAppSectionProps {
   altSurface?: boolean;
@@ -65,14 +67,16 @@ export const ZEKY_APP_LINKS = [
   },
 ];
 
-export const GetAppSection: React.FC<GetAppSectionProps> = () => {
+export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
   const { lang, pick } = useLanguage();
+  const { isLiteMode } = useMotionProfile();
   const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const [inView, setInView] = useState(true);
 
   useEffect(() => {
+    if (isLiteMode) return;
     const el = sectionRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
@@ -81,26 +85,29 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isLiteMode]);
 
-  const highlights = [
-    {
-      icon: CheckSquare,
-      label: pick('المهام وقوائم المراجعة', 'Tasks & checklists'),
-    },
-    {
-      icon: MessageSquare,
-      label: pick('محادثة الفريق', 'Team chat'),
-    },
-    {
-      icon: Mic,
-      label: pick('التسجيل الصوتي', 'Voice recording'),
-    },
-    {
-      icon: BarChart3,
-      label: pick('متابعة الأداء', 'Live performance'),
-    },
-  ];
+  const highlights = useMemo(
+    () => [
+      {
+        icon: CheckSquare,
+        label: pick('المهام وقوائم المراجعة', 'Tasks & checklists'),
+      },
+      {
+        icon: MessageSquare,
+        label: pick('محادثة الفريق', 'Team chat'),
+      },
+      {
+        icon: Mic,
+        label: pick('التسجيل الصوتي', 'Voice recording'),
+      },
+      {
+        icon: BarChart3,
+        label: pick('متابعة الأداء', 'Live performance'),
+      },
+    ],
+    [pick]
+  );
 
   const androidUrl = ZEKY_APP_LINKS[0].href;
   const iosUrl = ZEKY_APP_LINKS[1].href;
@@ -108,46 +115,66 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
   return (
     <section
       ref={sectionRef}
-      data-ambient-paused={inView ? 'false' : 'true'}
+      data-ambient-paused={inView && !isLiteMode ? 'false' : 'true'}
       id="get-app"
       aria-labelledby="get-app-heading"
-      className="section-divider-glow section-divider-glow-both section-surface-zeky scroll-mt-24 relative z-10 overflow-hidden"
+      className="section-divider-glow section-divider-glow-both section-surface-zeky section-cv scroll-mt-24 relative z-10 overflow-hidden"
     >
-      {/* Background: Centered Soft Blue Radial Glow Behind Logo/Heading + Faint Lower Teal Orb + Radial Dot Grid */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <div className="ambient-grid absolute inset-0 opacity-60" />
-
-        {/* Large Centered Soft Blue Radial Glow Behind Logo & Heading */}
+      {/* Background: Mobile Lite Mode uses ONE static plain radial gradient; Desktop keeps orbs + dotted grid */}
+      {isLiteMode ? (
         <div
-          className="orb-drift-a absolute top-6 left-1/2 -translate-x-1/2 h-[28rem] w-[42rem] max-w-[120vw] rounded-full blur-3xl opacity-75"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
           style={{
-            background: 'radial-gradient(circle, var(--zeky-orb-blue) 0%, transparent 70%)',
+            background:
+              'radial-gradient(ellipse 80% 55% at 50% 22%, var(--zeky-orb-blue) 0%, transparent 72%)',
           }}
         />
+      ) : (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <div className="ambient-grid absolute inset-0 opacity-60" />
 
-        {/* Faint Teal Orb at Lower Corner */}
-        <div
-          className="orb-drift-b absolute -bottom-24 end-[4%] size-[22rem] rounded-full blur-3xl opacity-50"
-          style={{
-            background: 'radial-gradient(circle, var(--glow-color) 0%, transparent 72%)',
-          }}
-        />
-      </div>
+          {/* Large Centered Soft Blue Radial Glow Behind Logo & Heading */}
+          <div
+            className="orb-drift-a absolute top-6 left-1/2 -translate-x-1/2 h-[28rem] w-[42rem] max-w-[120vw] rounded-full blur-3xl opacity-75"
+            style={{
+              background: 'radial-gradient(circle, var(--zeky-orb-blue) 0%, transparent 70%)',
+            }}
+          />
+
+          {/* Faint Teal Orb at Lower Corner */}
+          <div
+            className="orb-drift-b absolute -bottom-24 end-[4%] size-[22rem] rounded-full blur-3xl opacity-50"
+            style={{
+              background: 'radial-gradient(circle, var(--glow-color) 0%, transparent 72%)',
+            }}
+          />
+        </div>
+      )}
 
       <div className="mx-auto w-full max-w-[1000px] px-4 sm:px-6 viaara-section relative z-10 text-center">
         {/* Centered Single-Column Stack (max-w 760px) */}
         <div className="mx-auto flex w-full max-w-[760px] flex-col items-center text-center">
-          {/* 1. Centered Logo (200-240px wide, subtle 5px/7s float) */}
+          {/* 1. Centered Optimized Logo */}
           <Reveal delayMs={0}>
-            <img
-              src="/assets/zeky-logo.png"
-              alt="Zeky"
-              width={13587}
-              height={4811}
-              loading="lazy"
-              decoding="async"
-              className="logo-float mx-auto w-[200px] sm:w-[228px] h-auto max-w-full object-contain"
-            />
+            <picture>
+              <source
+                srcSet="/assets/zeky-logo-240.webp 240w, /assets/zeky-logo-480.webp 480w"
+                sizes="(max-width: 639px) 200px, 228px"
+                type="image/webp"
+              />
+              <img
+                src="/assets/zeky-logo-480.png"
+                alt="Zeky"
+                width={480}
+                height={170}
+                loading="lazy"
+                decoding="async"
+                className={`${
+                  isLiteMode ? '' : 'logo-float '
+                }mx-auto w-[200px] sm:w-[228px] h-auto max-w-full object-contain`}
+              />
+            </picture>
           </Reveal>
 
           {/* 2. Small Label (24px below logo) */}
@@ -193,7 +220,7 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
             </p>
           </Reveal>
 
-          {/* 5. Three Store/Web Buttons Centered in One Row (32px below text, 16px gap, 220px wide on md+, stacked up to 360px on mobile) */}
+          {/* 5. Three Store/Web Buttons Centered in One Row */}
           <Reveal delayMs={260} className="mt-8 w-full">
             <div className="mx-auto flex w-full flex-col items-center justify-center gap-4 md:flex-row">
               {ZEKY_APP_LINKS.map((item) => {
@@ -225,52 +252,17 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
             </div>
           </Reveal>
 
-          {/* 6. Compact Centered Desktop-Only QR Card (24px below buttons, max-w 640px) */}
-          <Reveal delayMs={325} className="mt-6 hidden lg:block">
-            <div className="viaara-card mx-auto inline-flex max-w-[640px] items-center gap-6 p-5 text-start">
-              <div className="flex items-start gap-4 shrink-0">
-                <div className="flex flex-col items-center gap-1.5">
-                  <QrCodeSvg
-                    value={androidUrl}
-                    size={112}
-                    label={pick('رمز QR لتطبيق Zeky على Google Play', 'QR code for Zeky on Google Play')}
-                  />
-                  <span className="text-[12px] font-semibold text-muted-foreground">
-                    {pick('أندرويد', 'Android')}
-                  </span>
-                </div>
-                <div className="flex flex-col items-center gap-1.5">
-                  <QrCodeSvg
-                    value={iosUrl}
-                    size={112}
-                    label={pick('رمز QR لتطبيق Zeky على App Store', 'QR code for Zeky on App Store')}
-                  />
-                  <span className="text-[12px] font-semibold text-muted-foreground">
-                    <bdi dir="ltr">iOS</bdi>
-                  </span>
-                </div>
-              </div>
-
-              <div className="max-w-[240px] space-y-1.5">
-                <p className="text-[14px] font-bold text-foreground leading-snug">
-                  {pick('امسح الرمز للتحميل', 'Scan to download')}
-                </p>
-                <p className="text-[13px] text-muted-foreground leading-relaxed">
-                  {lang === 'ar' ? (
-                    <>
-                      وجّه كاميرا هاتفك لفتح <bdi dir="ltr">Google Play</bdi> أو{' '}
-                      <bdi dir="ltr">App Store</bdi>.
-                    </>
-                  ) : (
-                    'Point your camera to open Google Play or the App Store.'
-                  )}
-                </p>
-              </div>
-            </div>
-          </Reveal>
+          {/* 6. Desktop-only Lazy QR Card (Never rendered & qrcode chunk never loaded on mobile/lite mode) */}
+          {!isLiteMode && (
+            <Reveal delayMs={325} className="mt-6 hidden lg:block">
+              <Suspense fallback={null}>
+                <LazyQrCodeCard androidUrl={androidUrl} iosUrl={iosUrl} />
+              </Suspense>
+            </Reveal>
+          )}
         </div>
 
-        {/* 7. Centered Feature Chips Row (40px below, max-w 1000px, 2x2 on mobile/tablet, centered row on desktop) */}
+        {/* 7. Centered Feature Chips Row */}
         <Reveal delayMs={390} className="mt-10">
           <div className="mx-auto grid max-w-md grid-cols-2 gap-3 lg:max-w-none lg:flex lg:flex-wrap lg:justify-center">
             {highlights.map((item) => {
@@ -294,4 +286,6 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
       </div>
     </section>
   );
-};
+});
+
+export default GetAppSection;

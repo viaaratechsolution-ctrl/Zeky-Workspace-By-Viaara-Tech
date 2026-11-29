@@ -41,7 +41,7 @@ interface TaskDetailScreenProps {
   onGoToExecution: () => void;
 }
 
-export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = ({
+export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
   industry,
   task,
   teamMap,
@@ -90,6 +90,10 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = ({
         <img
           src={member.avatar}
           alt={pick(member.name.ar, member.name.en)}
+          width={44}
+          height={44}
+          loading="lazy"
+          decoding="async"
           className="size-11 rounded-full object-cover ring-2 ring-slate-200"
         />
       ) : (
@@ -481,4 +485,6 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = ({
       </div>
     </div>
   );
-};
+});
+
+export default TaskDetailScreen;

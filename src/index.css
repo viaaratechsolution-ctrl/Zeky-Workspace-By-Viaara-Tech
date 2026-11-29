@@ -214,7 +214,7 @@
   --scrollbar-thumb-hover: rgba(71, 85, 105, 0.48);
 }
 
-[data-theme="light"] img[src="/brand/viaara-logo.webp"] {
+[data-theme="light"] .brand-logo-img {
   filter: brightness(0.76) contrast(1.12);
 }
 
@@ -597,11 +597,6 @@ html[dir="rtl"] .link-underline::after {
   }
 }
 
-.bg-gradient-brand,
-.bg-gradient-industry {
-  background-image: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-}
-
 /* Hero Staggered Entrance */
 @keyframes heroRiseIn {
   from {
@@ -978,19 +973,6 @@ html[dir="rtl"] .marquee-track {
   transform: translateY(0) scale(1);
 }
 
-@keyframes viewFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.page-crossfade {
-  animation: viewFadeIn 220ms ease-out;
-}
-
 /* Language Toggle 200ms Cross-Fade Without Unmounting Interactive State */
 @keyframes langCrossfade {
   0% {
@@ -1190,12 +1172,99 @@ html[dir="ltr"][data-nav-dir="forward"]::view-transition-new(page-content) {
   .store-btn,
   .store-btn::after,
   .link-underline::after,
-  .page-crossfade,
   .lang-crossfade,
   .nav-progress-sweep {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Mobile Lite Mode (<=1023px or low-end devices) */
+html[data-lite="true"] {
+  scroll-behavior: auto;
+  --motion-distance-rise: 10px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.16);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.2);
+  --shadow-nav: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-device: 0 10px 24px -12px rgba(0, 0, 0, 0.45);
+}
+
+html[data-lite="true"][data-theme="light"] {
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.08);
+  --shadow-nav: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-device: 0 10px 24px -10px rgba(15, 23, 42, 0.16);
+}
+
+html[data-lite="true"] *,
+html[data-lite="true"] *::before,
+html[data-lite="true"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-lite="true"] .orb-drift-a,
+html[data-lite="true"] .orb-drift-b,
+html[data-lite="true"] .ambient-grid,
+html[data-lite="true"] .ambient-grid-shimmer,
+html[data-lite="true"] .shape-float,
+html[data-lite="true"] .shape-spin,
+html[data-lite="true"] .ambient-particle,
+html[data-lite="true"] .phone-glow-breathe,
+html[data-lite="true"] .phone-float,
+html[data-lite="true"] .logo-float,
+html[data-lite="true"] .cta-btn-glow,
+html[data-lite="true"] .marquee-track,
+html[data-lite="true"] .text-gradient-shimmer,
+html[data-lite="true"] .badge-pulse-once,
+html[data-lite="true"] .fab-pulse-once,
+html[data-lite="true"] .typing-dot-1,
+html[data-lite="true"] .typing-dot-2,
+html[data-lite="true"] .typing-dot-3,
+html[data-lite="true"] .nav-progress-sweep,
+html[data-lite="true"] [data-nav-highlighted="true"] {
+  animation: none !important;
+}
+
+html[data-lite="true"] .hero-enter {
+  animation-duration: 300ms !important;
+  animation-delay: 0ms !important;
+  animation-timing-function: ease-out !important;
+}
+
+html[data-lite="true"] .reveal-item,
+html[data-lite="true"] .reveal-card {
+  transform: translateY(10px);
+  transition: opacity 300ms ease-out, transform 300ms ease-out !important;
+  transition-delay: 0ms !important;
+}
+
+html[data-lite="true"] .reveal-item[data-visible="true"],
+html[data-lite="true"] .reveal-card[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html[data-lite="true"] .viaara-card,
+html[data-lite="true"] .btn-primary,
+html[data-lite="true"] .btn-secondary,
+html[data-lite="true"] .store-btn {
+  transition:
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    transform 180ms ease-out !important;
+}
+
+html[data-lite="true"] .btn-primary::after,
+html[data-lite="true"] .store-btn::after {
+  display: none !important;
+}
+
+/* Below-the-fold rendering optimization */
+.section-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 640px;
 }
 
 /* Custom thin scrollbar */
@@ -1230,6 +1299,13 @@ html[dir="ltr"][data-nav-dir="forward"]::view-transition-new(page-content) {
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.touch-scroll-x {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
 /* Scoped Light Mobile App UI inside Phone Mockup (Unchanged Palette Across Themes) */

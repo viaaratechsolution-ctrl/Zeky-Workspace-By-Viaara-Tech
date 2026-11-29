@@ -25,7 +25,7 @@ interface CreateTaskScreenProps {
   onShowToast: (msg: string) => void;
 }
 
-export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = ({
+export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
   industry,
   initialDraft,
   onCreateTask,
@@ -379,4 +379,6 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = ({
       </div>
     </form>
   );
-};
+});
+
+export default CreateTaskScreen;

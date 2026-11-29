@@ -1,16 +1,19 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { PageBackground } from './components/PageBackground';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
-import { INDUSTRIES, getIndustryBySlug } from './data/industries';
+import { INDUSTRY_SUMMARIES, getIndustrySummaryBySlug } from './data/industryIndex';
+import { getCachedIndustryBySlug, loadIndustryBySlug } from './data/loadIndustry';
+import { IndustryConfig } from './demo/demoTypes';
 import { useLanguage } from './i18n/LanguageContext';
 import { HomePage } from './pages/HomePage';
-import { IndustryPage } from './pages/IndustryPage';
 import { supportsViewTransitions, useMotionProfile } from './utils/motion';
 import { applyRouteSeo } from './utils/seo';
+
+const IndustryPage = lazy(() => import('./pages/IndustryPage'));
+const Footer = lazy(() => import('./components/Footer'));
 
 function normalizePathname(pathname: string): string {
   const cleaned = pathname.replace(/\/+$/, '');
@@ -22,17 +25,28 @@ function getNavigationDirection(fromPath: string, toPath: string): 'forward' | '
   if (fromPath !== '/' && toPath === '/') return 'backward';
   const fromSlug = fromPath.slice(1);
   const toSlug = toPath.slice(1);
-  const fromIdx = INDUSTRIES.findIndex((ind) => ind.slug === fromSlug);
-  const toIdx = INDUSTRIES.findIndex((ind) => ind.slug === toSlug);
+  const fromIdx = INDUSTRY_SUMMARIES.findIndex((ind) => ind.slug === fromSlug);
+  const toIdx = INDUSTRY_SUMMARIES.findIndex((ind) => ind.slug === toSlug);
   if (fromIdx !== -1 && toIdx !== -1) {
     return toIdx >= fromIdx ? 'forward' : 'backward';
   }
   return 'forward';
 }
 
+const IndustryPageFallback = () => (
+  <div className="pt-16 min-h-screen" aria-busy="true">
+    <div className="viaara-container py-16 flex flex-col items-center gap-6">
+      <div className="h-7 w-48 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
+      <div className="h-12 w-full max-w-xl rounded-xl bg-[var(--card)] border border-[var(--border)]" />
+      <div className="h-[640px] w-[340px] rounded-[3rem] bg-[var(--card)] border border-[var(--border)]" />
+    </div>
+  </div>
+);
+
 export default function App() {
   const { dir, isRtl, lang, pick } = useLanguage();
-  const { prefersReducedMotion } = useMotionProfile();
+  const { prefersReducedMotion, isLiteMode } = useMotionProfile();
+  const minimalTransitions = prefersReducedMotion || isLiteMode;
 
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
@@ -42,11 +56,42 @@ export default function App() {
   const [navigationTick, setNavigationTick] = useState(0);
   const [langCrossfading, setLangCrossfading] = useState(false);
 
+  const activeSlug = pathname === '/' ? '' : pathname.slice(1);
+  const activeSummary = activeSlug ? getIndustrySummaryBySlug(activeSlug) : undefined;
+
+  const [loadedIndustry, setLoadedIndustry] = useState<IndustryConfig | undefined>(() =>
+    activeSummary ? getCachedIndustryBySlug(activeSummary.slug) : undefined
+  );
+
   const navKeyRef = useRef<string>('init');
   const scrollMemoryRef = useRef<Map<string, number>>(new Map());
   const prevLangRef = useRef(lang);
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+
+  useEffect(() => {
+    if (!activeSummary) {
+      setLoadedIndustry(undefined);
+      return;
+    }
+
+    const cached = getCachedIndustryBySlug(activeSummary.slug);
+    if (cached) {
+      setLoadedIndustry(cached);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadedIndustry(undefined);
+    loadIndustryBySlug(activeSummary.slug).then((data) => {
+      if (!cancelled) {
+        setLoadedIndustry(data);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSummary]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -67,17 +112,17 @@ export default function App() {
     }
   }, [navDirection]);
 
-  // Smooth 200ms cross-fade when toggling AR/EN without unmounting interactive demo state
+  // Smooth 200ms cross-fade when toggling AR/EN on desktop without unmounting interactive demo state
   useEffect(() => {
     if (prevLangRef.current === lang) return;
     prevLangRef.current = lang;
-    if (prefersReducedMotion) return;
+    if (minimalTransitions) return;
     setLangCrossfading(true);
     const timer = window.setTimeout(() => {
       setLangCrossfading(false);
     }, 220);
     return () => window.clearTimeout(timer);
-  }, [lang, prefersReducedMotion]);
+  }, [lang, minimalTransitions]);
 
   const navigate = useCallback(
     (nextPath: string) => {
@@ -85,14 +130,18 @@ export default function App() {
       const currentPath = pathnameRef.current;
       if (targetPath === currentPath) {
         if (typeof window !== 'undefined') {
-          window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+          window.scrollTo({ top: 0, behavior: minimalTransitions ? 'auto' : 'smooth' });
         }
         return;
       }
 
       const direction = getNavigationDirection(currentPath, targetPath);
-      const nextSlug = targetPath === '/' ? currentPath.slice(1) : targetPath.slice(1);
-      const sharedSlug = nextSlug && getIndustryBySlug(nextSlug) ? nextSlug : null;
+      const targetSlug = targetPath === '/' ? '' : targetPath.slice(1);
+      if (targetSlug && getIndustrySummaryBySlug(targetSlug)) {
+        void loadIndustryBySlug(targetSlug);
+      }
+      const nextSlug = targetPath === '/' ? currentPath.slice(1) : targetSlug;
+      const sharedSlug = nextSlug && getIndustrySummaryBySlug(nextSlug) ? nextSlug : null;
 
       if (typeof window !== 'undefined') {
         scrollMemoryRef.current.set(navKeyRef.current, window.scrollY);
@@ -102,7 +151,7 @@ export default function App() {
         navKeyRef.current = nextNavKey;
       }
 
-      if (supportsViewTransitions() && !prefersReducedMotion) {
+      if (supportsViewTransitions() && !minimalTransitions) {
         document.documentElement.dataset.navDir = direction;
         flushSync(() => {
           setNavDirection(direction);
@@ -132,10 +181,10 @@ export default function App() {
       setPathname(targetPath);
       setNavigationTick((t) => t + 1);
       if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        window.scrollTo({ top: 0, behavior: minimalTransitions ? 'auto' : 'smooth' });
       }
     },
-    [prefersReducedMotion]
+    [minimalTransitions]
   );
 
   // Restore previous scroll position on browser back/forward navigation
@@ -149,10 +198,14 @@ export default function App() {
       navKeyRef.current = targetKey;
 
       const currentPath = pathnameRef.current;
-      const nextSlug = targetPath === '/' ? currentPath.slice(1) : targetPath.slice(1);
-      const sharedSlug = nextSlug && getIndustryBySlug(nextSlug) ? nextSlug : null;
+      const targetSlug = targetPath === '/' ? '' : targetPath.slice(1);
+      if (targetSlug && getIndustrySummaryBySlug(targetSlug)) {
+        void loadIndustryBySlug(targetSlug);
+      }
+      const nextSlug = targetPath === '/' ? currentPath.slice(1) : targetSlug;
+      const sharedSlug = nextSlug && getIndustrySummaryBySlug(nextSlug) ? nextSlug : null;
 
-      if (supportsViewTransitions() && !prefersReducedMotion) {
+      if (supportsViewTransitions() && !minimalTransitions) {
         document.documentElement.dataset.navDir = 'backward';
         flushSync(() => {
           setNavDirection('backward');
@@ -190,7 +243,7 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [prefersReducedMotion]);
+  }, [minimalTransitions]);
 
   // Pause background/looping CSS animations when browser tab is hidden
   useEffect(() => {
@@ -207,21 +260,19 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', syncVisibility);
   }, []);
 
-  const activeSlug = pathname === '/' ? '' : pathname.slice(1);
-  const activeIndustry = activeSlug ? getIndustryBySlug(activeSlug) : undefined;
-  const routeKey = activeIndustry ? activeIndustry.slug : 'home';
-  const useNativeVT = supportsViewTransitions() && !prefersReducedMotion;
+  const routeKey = activeSummary ? activeSummary.slug : 'home';
+  const useNativeVT = supportsViewTransitions() && !minimalTransitions;
 
-  // Apply dynamic per-route SEO meta tags & JSON-LD
+  // Apply dynamic per-route SEO meta tags & JSON-LD immediately from lightweight summary
   useEffect(() => {
-    if (activeIndustry) {
+    if (activeSummary) {
       applyRouteSeo({
-        title: pick(activeIndustry.seo.title.ar, activeIndustry.seo.title.en),
-        description: pick(activeIndustry.seo.description.ar, activeIndustry.seo.description.en),
-        path: `/${activeIndustry.slug}`,
-        ogImage: activeIndustry.seo.ogImage,
+        title: pick(activeSummary.seo.title.ar, activeSummary.seo.title.en),
+        description: pick(activeSummary.seo.description.ar, activeSummary.seo.description.en),
+        path: `/${activeSummary.slug}`,
+        ogImage: activeSummary.seo.ogImage,
         lang,
-        industryName: pick(activeIndustry.name.ar, activeIndustry.name.en),
+        industryName: pick(activeSummary.name.ar, activeSummary.name.en),
       });
     } else {
       applyRouteSeo({
@@ -238,30 +289,39 @@ export default function App() {
         lang,
       });
     }
-  }, [activeIndustry, lang, pick]);
+  }, [activeSummary, lang, pick]);
 
   const dirSign = (isRtl ? -1 : 1) * (navDirection === 'forward' ? 1 : -1);
-  const pageContent = activeIndustry ? (
-    <IndustryPage
-      industry={activeIndustry}
-      onNavigate={navigate}
-      transitionSlug={transitionSlug}
-    />
+  const resolvedIndustry =
+    activeSummary && loadedIndustry?.slug === activeSummary.slug ? loadedIndustry : undefined;
+
+  const pageContent = activeSummary ? (
+    resolvedIndustry ? (
+      <Suspense fallback={<IndustryPageFallback />}>
+        <IndustryPage
+          industry={resolvedIndustry}
+          onNavigate={navigate}
+          transitionSlug={transitionSlug}
+        />
+      </Suspense>
+    ) : (
+      <IndustryPageFallback />
+    )
   ) : (
     <HomePage onNavigate={navigate} transitionSlug={transitionSlug} />
   );
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={isLiteMode ? 'always' : 'user'}>
       <div
         dir={dir}
         className="relative min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-primary selection:text-primary-foreground overflow-x-clip"
       >
-        <PageBackground industrySlug={activeIndustry?.slug} />
+        <PageBackground industrySlug={activeSummary?.slug} />
 
         <ScrollProgressBar navigationTick={navigationTick} />
         <Navbar
-          currentPath={activeIndustry ? `/${activeIndustry.slug}` : '/'}
+          currentPath={activeSummary ? `/${activeSummary.slug}` : '/'}
           onNavigate={navigate}
         />
 
@@ -275,18 +335,18 @@ export default function App() {
               <motion.div
                 key={routeKey}
                 initial={
-                  prefersReducedMotion
+                  minimalTransitions
                     ? { opacity: 0 }
                     : { opacity: 0, y: 16, x: dirSign * 16 }
                 }
                 animate={{ opacity: 1, y: 0, x: 0 }}
                 exit={
-                  prefersReducedMotion
+                  minimalTransitions
                     ? { opacity: 0 }
                     : { opacity: 0, y: -8, x: -dirSign * 14 }
                 }
                 transition={{
-                  duration: prefersReducedMotion ? 0.15 : 0.34,
+                  duration: minimalTransitions ? 0.15 : 0.34,
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
@@ -297,7 +357,9 @@ export default function App() {
         </main>
 
         <div className="relative z-10">
-          <Footer onNavigate={navigate} />
+          <Suspense fallback={<div className="h-64" aria-hidden="true" />}>
+            <Footer onNavigate={navigate} />
+          </Suspense>
         </div>
       </div>
     </MotionConfig>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 export interface MotionProfile {
   prefersReducedMotion: boolean;
+  isLiteMode: boolean;
   isCompactDevice: boolean;
   hasFinePointer: boolean;
 }
@@ -10,6 +11,7 @@ function readMotionProfile(): MotionProfile {
   if (typeof window === 'undefined') {
     return {
       prefersReducedMotion: false,
+      isLiteMode: false,
       isCompactDevice: false,
       hasFinePointer: true,
     };
@@ -19,7 +21,7 @@ function readMotionProfile(): MotionProfile {
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   );
   const isSmallViewport = Boolean(
-    window.matchMedia?.('(max-width: 767px)').matches
+    window.matchMedia?.('(max-width: 1023px)').matches
   );
   const cores =
     typeof navigator !== 'undefined' && typeof navigator.hardwareConcurrency === 'number'
@@ -33,13 +35,19 @@ function readMotionProfile(): MotionProfile {
       : 8;
 
   const isLowEndHardware = cores <= 4 || mem <= 4;
+  const isLiteMode = isSmallViewport || isLowEndHardware;
   const hasFinePointer = Boolean(
     window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
   );
 
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.lite = isLiteMode ? 'true' : 'false';
+  }
+
   return {
     prefersReducedMotion,
-    isCompactDevice: isSmallViewport || isLowEndHardware,
+    isLiteMode,
+    isCompactDevice: isLiteMode,
     hasFinePointer,
   };
 }
@@ -51,11 +59,21 @@ export function useMotionProfile(): MotionProfile {
     if (typeof window === 'undefined' || !window.matchMedia) return;
 
     const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const mqSmall = window.matchMedia('(max-width: 767px)');
+    const mqSmall = window.matchMedia('(max-width: 1023px)');
     const mqFine = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-    const sync = () => setProfile(readMotionProfile());
+    const sync = () => {
+      const next = readMotionProfile();
+      setProfile((prev) =>
+        prev.prefersReducedMotion === next.prefersReducedMotion &&
+        prev.isLiteMode === next.isLiteMode &&
+        prev.hasFinePointer === next.hasFinePointer
+          ? prev
+          : next
+      );
+    };
 
+    sync();
     mqReduced.addEventListener('change', sync);
     mqSmall.addEventListener('change', sync);
     mqFine.addEventListener('change', sync);

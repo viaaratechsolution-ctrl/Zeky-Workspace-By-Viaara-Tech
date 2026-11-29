@@ -1,36 +1,42 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Layers, Sparkles } from 'lucide-react';
 import { AmbientBackground } from '../components/AmbientBackground';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { IndustryMarquee } from '../components/IndustryMarquee';
 import { Reveal } from '../components/Reveal';
-import { INDUSTRIES } from '../data/industries';
+import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
-import { AboutSection } from '../sections/AboutSection';
-import { CtaSection } from '../sections/CtaSection';
-import { GetAppSection } from '../sections/GetAppSection';
-import { HowItWorksSection } from '../sections/HowItWorksSection';
-import { TeamSection } from '../sections/TeamSection';
 import { INDUSTRY_ICONS } from '../utils/icons';
+import { useMotionProfile } from '../utils/motion';
+
+const AboutSection = lazy(() => import('../sections/AboutSection'));
+const HowItWorksSection = lazy(() => import('../sections/HowItWorksSection'));
+const GetAppSection = lazy(() => import('../sections/GetAppSection'));
+const TeamSection = lazy(() => import('../sections/TeamSection'));
+const CtaSection = lazy(() => import('../sections/CtaSection'));
+
+const SectionFallback = () => <div className="min-h-[320px]" aria-hidden="true" />;
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
   transitionSlug?: string | null;
 }
 
-export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }) => {
+export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, transitionSlug }) => {
   const { lang, isRtl, pick } = useLanguage();
+  const { isLiteMode, hasFinePointer } = useMotionProfile();
   const DirectionalArrow = isRtl ? ArrowLeft : ArrowRight;
   const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
 
   const heroSectionRef = useRef<HTMLElement | null>(null);
   const [heroInView, setHeroInView] = useState(true);
-  const [canHoverPointer, setCanHoverPointer] = useState(false);
+  const enableCardSpotlight = !isLiteMode && hasFinePointer;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const fineHover = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-    setCanHoverPointer(Boolean(fineHover));
+    if (isLiteMode || typeof window === 'undefined') {
+      setHeroInView(true);
+      return;
+    }
 
     const el = heroSectionRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -40,14 +46,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isLiteMode]);
 
-  const handleCardPointerMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!canHoverPointer) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
+  const handleCardPointerMove = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!enableCardSpotlight) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    },
+    [enableCardSpotlight]
+  );
 
   return (
     <div className="pt-16">
@@ -71,7 +80,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
 
           <h1
             className="hero-enter mx-auto mt-4 max-w-4xl text-balance text-[length:var(--text-hero)] font-bold leading-[1.15] text-foreground"
-            style={{ animationDelay: '90ms' }}
+            style={{ animationDelay: isLiteMode ? '0ms' : '90ms' }}
           >
             {pick('نظام تشغيل ومهام موحّد', 'A Smart Workspace App That')}{' '}
             <span className="text-gradient-brand text-gradient-shimmer">
@@ -81,7 +90,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
 
           <p
             className="hero-enter mx-auto mt-6 max-w-[65ch] text-[16px] sm:text-[18px] text-muted-foreground"
-            style={{ animationDelay: '180ms' }}
+            style={{ animationDelay: isLiteMode ? '0ms' : '180ms' }}
           >
             {pick(
               'اختر قطاعك من البطاقات أدناه لتجربة نموذج تفاعلي حي يعرض المهام الميدانية، الموافقات، محادثة الفريق، ومؤشرات الأداء اللحظية بلغة قطاعك.',
@@ -91,7 +100,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
 
           <div
             className="hero-enter mt-8 flex flex-wrap items-center justify-center gap-3"
-            style={{ animationDelay: '270ms' }}
+            style={{ animationDelay: isLiteMode ? '0ms' : '270ms' }}
           >
             <a href="#industries" className="btn-primary">
               <Layers className="size-4" />
@@ -137,24 +146,31 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
           </Reveal>
 
           <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch text-start">
-            {INDUSTRIES.map((industry, idx) => {
+            {INDUSTRY_SUMMARIES.map((industry, idx) => {
               const Icon = INDUSTRY_ICONS[industry.icon];
               return (
-                <Reveal key={industry.slug} variant="card" delayMs={idx * 70} className="h-full">
+                <Reveal
+                  key={industry.slug}
+                  variant="card"
+                  delayMs={isLiteMode ? 0 : idx * 70}
+                  className="h-full"
+                >
                   <a
                     href={`/${industry.slug}`}
-                    onMouseMove={handleCardPointerMove}
+                    onMouseMove={enableCardSpotlight ? handleCardPointerMove : undefined}
                     onClick={(e) => {
                       e.preventDefault();
                       onNavigate(`/${industry.slug}`);
                     }}
-                    className="viaara-card viaara-card-interactive spotlight-card group h-full p-6 cursor-pointer flex flex-col justify-between gap-6"
+                    className={`viaara-card viaara-card-interactive group h-full p-6 cursor-pointer flex flex-col justify-between gap-6 ${
+                      enableCardSpotlight ? 'spotlight-card' : ''
+                    }`}
                   >
                     <div className="relative z-10 space-y-4">
                       <div className="flex items-center justify-between gap-3">
                         <span
                           style={
-                            transitionSlug === industry.slug
+                            !isLiteMode && transitionSlug === industry.slug
                               ? { viewTransitionName: 'industry-icon-hero' }
                               : undefined
                           }
@@ -172,7 +188,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
                       <div>
                         <h3
                           style={
-                            transitionSlug === industry.slug
+                            !isLiteMode && transitionSlug === industry.slug
                               ? { viewTransitionName: 'industry-title-hero' }
                               : undefined
                           }
@@ -189,7 +205,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
                     <div className="relative z-10 flex items-center justify-between pt-4 border-t border-[var(--border)] text-[13px] text-muted-foreground">
                       <span dir="ltr">/{industry.slug}</span>
                       <span className="tabular-nums">
-                        <AnimatedNumber value={industry.tasks.length} durationMs={800} />{' '}
+                        <AnimatedNumber value={industry.taskCount} durationMs={800} />{' '}
                         {pick('مهام جاهزة', 'ready workflows')}
                       </span>
                     </div>
@@ -202,19 +218,31 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
       </section>
 
       {/* About Viaara Tech Section */}
-      <AboutSection />
+      <Suspense fallback={<SectionFallback />}>
+        <AboutSection />
+      </Suspense>
 
       {/* 3-Step How It Works */}
-      <HowItWorksSection altSurface />
+      <Suspense fallback={<SectionFallback />}>
+        <HowItWorksSection altSurface />
+      </Suspense>
 
       {/* Download the App */}
-      <GetAppSection />
+      <Suspense fallback={<SectionFallback />}>
+        <GetAppSection />
+      </Suspense>
 
       {/* Full Team Section */}
-      <TeamSection variant="full" altSurface />
+      <Suspense fallback={<SectionFallback />}>
+        <TeamSection variant="full" altSurface />
+      </Suspense>
 
       {/* CTA */}
-      <CtaSection />
+      <Suspense fallback={<SectionFallback />}>
+        <CtaSection />
+      </Suspense>
     </div>
   );
-};
+});
+
+export default HomePage;

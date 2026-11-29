@@ -38,8 +38,18 @@ const PARTICLES = [
 
 const NOISE_SVG_DATA_URI = `url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E")`;
 
-export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) => {
-  const { prefersReducedMotion, isCompactDevice, hasFinePointer } = useMotionProfile();
+export const PageBackground: React.FC<PageBackgroundProps> = React.memo(({ industrySlug }) => {
+  const { prefersReducedMotion, isLiteMode } = useMotionProfile();
+
+  if (isLiteMode || prefersReducedMotion) {
+    return null;
+  }
+
+  return <PageBackgroundDesktop industrySlug={industrySlug} />;
+});
+
+const PageBackgroundDesktop: React.FC<PageBackgroundProps> = ({ industrySlug }) => {
+  const { prefersReducedMotion, isLiteMode, hasFinePointer } = useMotionProfile();
 
   const topBandRef = useRef<HTMLDivElement | null>(null);
   const midBandRef = useRef<HTMLDivElement | null>(null);
@@ -99,7 +109,7 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
 
   // Subtle transform-only scroll parallax (max 36px differential)
   useEffect(() => {
-    if (prefersReducedMotion || isCompactDevice || typeof window === 'undefined') {
+    if (prefersReducedMotion || isLiteMode || typeof window === 'undefined') {
       if (orbsLayerRef.current) orbsLayerRef.current.style.transform = '';
       if (shapesLayerRef.current) shapesLayerRef.current.style.transform = '';
       return;
@@ -132,7 +142,7 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [prefersReducedMotion, isCompactDevice]);
+  }, [prefersReducedMotion, isLiteMode]);
 
   // Desktop-only soft cursor glow (stops rAF loop automatically when settled)
   useEffect(() => {
@@ -188,11 +198,6 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
     };
   }, [prefersReducedMotion, hasFinePointer]);
 
-  const visibleParticles = useMemo(
-    () => (isCompactDevice ? PARTICLES.filter((p) => p.mobile) : PARTICLES),
-    [isCompactDevice]
-  );
-
   return (
     <div
       aria-hidden="true"
@@ -243,23 +248,21 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
           />
         </div>
 
-        {/* Orb 3: Lower-mid behind Team (desktop only to keep mobile count ~half) */}
-        {!isCompactDevice && (
+        {/* Orb 3: Lower-mid behind Team */}
+        <div
+          data-ambient-paused={bandsInView.mid ? 'false' : 'true'}
+          className="absolute inset-x-0 top-[59%] h-[420px]"
+        >
           <div
-            data-ambient-paused={bandsInView.mid ? 'false' : 'true'}
-            className="absolute inset-x-0 top-[59%] h-[420px]"
-          >
-            <div
-              className="orb-drift-a absolute rounded-full blur-[140px] h-[380px] w-[580px]"
-              style={{
-                left: `${50 + slugShift.xA}%`,
-                transform: 'translateX(-50%)',
-                animationDelay: '-9s',
-                background: 'radial-gradient(circle, var(--glow-color) 0%, transparent 72%)',
-              }}
-            />
-          </div>
-        )}
+            className="orb-drift-a absolute rounded-full blur-[140px] h-[380px] w-[580px]"
+            style={{
+              left: `${50 + slugShift.xA}%`,
+              transform: 'translateX(-50%)',
+              animationDelay: '-9s',
+              background: 'radial-gradient(circle, var(--glow-color) 0%, transparent 72%)',
+            }}
+          />
+        </div>
 
         {/* Orb 4: Lower band behind CTA / Footer */}
         <div
@@ -276,22 +279,20 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
           />
         </div>
 
-        {/* Orb 5: Footer subtle green accent glow (desktop only) */}
-        {!isCompactDevice && (
+        {/* Orb 5: Footer subtle green accent glow */}
+        <div
+          data-ambient-paused={bandsInView.low ? 'false' : 'true'}
+          className="absolute inset-x-0 bottom-[1%] h-[300px]"
+        >
           <div
-            data-ambient-paused={bandsInView.low ? 'false' : 'true'}
-            className="absolute inset-x-0 bottom-[1%] h-[300px]"
-          >
-            <div
-              className="orb-drift-a absolute rounded-full blur-[130px] h-[280px] w-[460px]"
-              style={{
-                right: `${14 + slugShift.xA}%`,
-                animationDelay: '-14s',
-                background: 'radial-gradient(circle, var(--accent) 0%, transparent 74%)',
-              }}
-            />
-          </div>
-        )}
+            className="orb-drift-a absolute rounded-full blur-[130px] h-[280px] w-[460px]"
+            style={{
+              right: `${14 + slugShift.xA}%`,
+              animationDelay: '-14s',
+              background: 'radial-gradient(circle, var(--accent) 0%, transparent 74%)',
+            }}
+          />
+        </div>
       </div>
 
       {/* Layer 4: Faint Decorative Geometry & Product Line-Art (opacity < 0.12) */}
@@ -317,42 +318,38 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
           </svg>
         </div>
 
-        {/* Mid-section faint checklist line-art (desktop) */}
-        {!isCompactDevice && (
-          <div
-            data-ambient-paused={bandsInView.mid ? 'false' : 'true'}
-            className="shape-float absolute top-[44%] start-[3%] opacity-[0.06]"
-            style={{ animationDelay: '-8s' }}
-          >
-            <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
-              <rect x="14" y="12" width="68" height="72" rx="12" stroke="var(--primary)" strokeWidth="1.2" />
-              <path d="M28 34L34 40L44 29" stroke="var(--primary)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="50" y1="35" x2="70" y2="35" stroke="var(--foreground)" strokeWidth="1.2" strokeLinecap="round" />
-              <path d="M28 52L34 58L44 47" stroke="var(--primary)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="50" y1="53" x2="66" y2="53" stroke="var(--foreground)" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="28" y1="69" x2="62" y2="69" stroke="var(--foreground)" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.6" />
-            </svg>
-          </div>
-        )}
+        {/* Mid-section faint checklist line-art */}
+        <div
+          data-ambient-paused={bandsInView.mid ? 'false' : 'true'}
+          className="shape-float absolute top-[44%] start-[3%] opacity-[0.06]"
+          style={{ animationDelay: '-8s' }}
+        >
+          <svg width="96" height="96" viewBox="0 0 96 96" fill="none">
+            <rect x="14" y="12" width="68" height="72" rx="12" stroke="var(--primary)" strokeWidth="1.2" />
+            <path d="M28 34L34 40L44 29" stroke="var(--primary)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="50" y1="35" x2="70" y2="35" stroke="var(--foreground)" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M28 52L34 58L44 47" stroke="var(--primary)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="50" y1="53" x2="66" y2="53" stroke="var(--foreground)" strokeWidth="1.2" strokeLinecap="round" />
+            <line x1="28" y1="69" x2="62" y2="69" stroke="var(--foreground)" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.6" />
+          </svg>
+        </div>
 
-        {/* Mid-section faint calendar / branch grid line-art (desktop) */}
-        {!isCompactDevice && (
-          <div
-            data-ambient-paused={bandsInView.mid ? 'false' : 'true'}
-            className="shape-float absolute top-[57%] end-[4%] opacity-[0.06]"
-            style={{ animationDelay: '-14s' }}
-          >
-            <svg width="92" height="92" viewBox="0 0 92 92" fill="none">
-              <rect x="14" y="20" width="64" height="58" rx="10" stroke="var(--foreground)" strokeWidth="1.2" />
-              <line x1="14" y1="36" x2="78" y2="36" stroke="var(--primary)" strokeWidth="1.2" />
-              <line x1="32" y1="14" x2="32" y2="26" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="60" y1="14" x2="60" y2="26" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="32" cy="50" r="3" stroke="var(--primary)" strokeWidth="1.2" />
-              <circle cx="46" cy="50" r="3" stroke="var(--foreground)" strokeWidth="1.2" />
-              <circle cx="60" cy="62" r="3" stroke="var(--primary)" strokeWidth="1.2" />
-            </svg>
-          </div>
-        )}
+        {/* Mid-section faint calendar / branch grid line-art */}
+        <div
+          data-ambient-paused={bandsInView.mid ? 'false' : 'true'}
+          className="shape-float absolute top-[57%] end-[4%] opacity-[0.06]"
+          style={{ animationDelay: '-14s' }}
+        >
+          <svg width="92" height="92" viewBox="0 0 92 92" fill="none">
+            <rect x="14" y="20" width="64" height="58" rx="10" stroke="var(--foreground)" strokeWidth="1.2" />
+            <line x1="14" y1="36" x2="78" y2="36" stroke="var(--primary)" strokeWidth="1.2" />
+            <line x1="32" y1="14" x2="32" y2="26" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="60" y1="14" x2="60" y2="26" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="32" cy="50" r="3" stroke="var(--primary)" strokeWidth="1.2" />
+            <circle cx="46" cy="50" r="3" stroke="var(--foreground)" strokeWidth="1.2" />
+            <circle cx="60" cy="62" r="3" stroke="var(--primary)" strokeWidth="1.2" />
+          </svg>
+        </div>
 
         {/* Lower section faint chat bubble & ring */}
         <div
@@ -385,8 +382,8 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
         </div>
       </div>
 
-      {/* Layer 5: Tiny Upward Floating Particles (max 14 desktop, 7 mobile/low-end) */}
-      {visibleParticles.map((p, idx) => (
+      {/* Layer 5: Tiny Upward Floating Particles (Desktop only) */}
+      {PARTICLES.map((p, idx) => (
         <div
           key={idx}
           data-ambient-paused={bandsInView[p.band] ? 'false' : 'true'}
@@ -414,17 +411,15 @@ export const PageBackground: React.FC<PageBackgroundProps> = ({ industrySlug }) 
         />
       )}
 
-      {/* Layer 9: Subtle Static Film Noise Overlay (< 3% opacity, desktop/capable devices) */}
-      {!isCompactDevice && (
-        <div
-          className="fixed inset-0"
-          style={{
-            backgroundImage: NOISE_SVG_DATA_URI,
-            backgroundRepeat: 'repeat',
-            opacity: 'var(--noise-opacity)',
-          }}
-        />
-      )}
+      {/* Layer 9: Subtle Static Film Noise Overlay (< 3% opacity, desktop) */}
+      <div
+        className="fixed inset-0"
+        style={{
+          backgroundImage: NOISE_SVG_DATA_URI,
+          backgroundRepeat: 'repeat',
+          opacity: 'var(--noise-opacity)',
+        }}
+      />
     </div>
   );
 };

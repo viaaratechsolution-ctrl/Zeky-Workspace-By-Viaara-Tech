@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useMotionProfile } from '../../utils/motion';
 import {
   IndustryConfig,
   IndustryTeamMember,
@@ -42,7 +43,7 @@ interface TeamChatScreenProps {
   onShowToast: (msg: string) => void;
 }
 
-export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
+export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
   industry,
   messages,
   tasks,
@@ -55,6 +56,8 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
   onShowToast,
 }) => {
   const { isRtl, pick } = useLanguage();
+  const { isLiteMode, prefersReducedMotion } = useMotionProfile();
+  const minimalMotion = isLiteMode || prefersReducedMotion;
   const [input, setInput] = useState('');
   const [showSecureBanner, setShowSecureBanner] = useState(true);
   const [showSendSheet, setShowSendSheet] = useState(false);
@@ -172,6 +175,10 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
                     <img
                       src={m.avatar}
                       alt={pick(m.name.ar, m.name.en)}
+                      width={36}
+                      height={36}
+                      loading="lazy"
+                      decoding="async"
                       className="size-9 rounded-full object-cover shrink-0"
                     />
                   ) : (
@@ -275,14 +282,8 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
           const attachedTask = msg.attachedTaskId ? tasksMap[msg.attachedTaskId] : undefined;
           const isSelf = Boolean(msg.isSelf);
 
-          return (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="space-y-2"
-            >
+          const messageBody = (
+            <>
               {attachedTask && (
                 <div className="flex justify-center">
                   <button
@@ -324,11 +325,31 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
                   </span>
                 </div>
               )}
+            </>
+          );
+
+          if (minimalMotion) {
+            return (
+              <div key={msg.id} className="space-y-2">
+                {messageBody}
+              </div>
+            );
+          }
+
+          return (
+            <motion.div
+              key={msg.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="space-y-2"
+            >
+              {messageBody}
             </motion.div>
           );
         })}
 
-        {isColleagueTyping && (
+        {isColleagueTyping && !minimalMotion && (
           <div className="flex items-start">
             <div
               aria-label={pick('جاري الكتابة', 'Typing')}
@@ -358,7 +379,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
           </button>
 
           {isRecording ? (
-            <span className="flex-1 min-w-0 text-[12px] font-bold text-rose-600 truncate animate-pulse">
+            <span className={`flex-1 min-w-0 text-[12px] font-bold text-rose-600 truncate ${minimalMotion ? '' : 'animate-pulse'}`}>
               {pick(
                 `جاري التسجيل... 0:${String(recordSeconds).padStart(2, '0')}`,
                 `Recording... 0:${String(recordSeconds).padStart(2, '0')}`
@@ -512,4 +533,6 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = ({
       )}
     </div>
   );
-};
+});
+
+export default TeamChatScreen;

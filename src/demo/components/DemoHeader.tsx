@@ -29,7 +29,7 @@ interface DemoHeaderProps {
   onMarkAllRead: () => void;
 }
 
-export const DemoHeader: React.FC<DemoHeaderProps> = ({
+export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
   screen,
   title,
   subtitle,
@@ -224,4 +224,4 @@ export const DemoHeader: React.FC<DemoHeaderProps> = ({
       )}
     </header>
   );
-};
+});
