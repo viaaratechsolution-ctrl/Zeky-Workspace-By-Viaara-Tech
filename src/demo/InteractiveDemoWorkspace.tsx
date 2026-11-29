@@ -1,0 +1,831 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+} from 'lucide-react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { formatCurrentClockTime } from '../utils/dates';
+import { TAB_ICONS } from '../utils/icons';
+import { DemoBottomNav } from './components/DemoBottomNav';
+import { DemoHeader } from './components/DemoHeader';
+import { DemoToastData, DeviceFrame } from './DeviceFrame';
+import {
+  DemoScreenId,
+  IndustryConfig,
+  IndustryNotificationConfig,
+  IndustryTaskConfig,
+  RuntimeMessage,
+  RuntimeTask,
+  TaskStatus,
+  TaskStatusFilter,
+} from './demoTypes';
+import { CreateTaskScreen } from './screens/CreateTaskScreen';
+import { HomeScreen } from './screens/HomeScreen';
+import { MyTaskScreen } from './screens/MyTaskScreen';
+import { PerformanceScreen } from './screens/PerformanceScreen';
+import { TaskDetailScreen } from './screens/TaskDetailScreen';
+import { TasksScreen } from './screens/TasksScreen';
+import { TeamChatScreen } from './screens/TeamChatScreen';
+
+function hydrateTasks(configs: IndustryTaskConfig[]): RuntimeTask[] {
+  return configs.map((t) => {
+    const doneSteps = t.steps.filter((s) => s.done).length;
+    const computedProgress =
+      t.status === 'completed'
+        ? 100
+        : t.steps.length > 0
+          ? Math.round((doneSteps / t.steps.length) * 100)
+          : 0;
+    return {
+      ...t,
+      steps: t.steps.map((s) => ({ ...s })),
+      attachments: t.attachments ? [...t.attachments] : [],
+      notes: t.comments ? [...t.comments] : [],
+      progress: computedProgress,
+      hasReminder: Boolean(t.remindersCount && t.remindersCount > 0),
+      hasAlarm: t.priority === 'high',
+    };
+  });
+}
+
+function hydrateMessages(industry: IndustryConfig): RuntimeMessage[] {
+  return industry.chat.map((m) => ({ ...m, read: true }));
+}
+
+interface InteractiveDemoWorkspaceProps {
+  industry: IndustryConfig;
+}
+
+export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> = ({
+  industry,
+}) => {
+  const { lang, isRtl, pick } = useLanguage();
+
+  const [currentScreen, setCurrentScreen] = useState<DemoScreenId>('home');
+  const historyRef = useRef<DemoScreenId[]>([]);
+  const [tasks, setTasks] = useState<RuntimeTask[]>(() => hydrateTasks(industry.tasks));
+  const [messages, setMessages] = useState<RuntimeMessage[]>(() => hydrateMessages(industry));
+  const [notifications, setNotifications] = useState<IndustryNotificationConfig[]>(() =>
+    industry.notifications.map((n) => ({ ...n }))
+  );
+  const [detailTaskId, setDetailTaskId] = useState<string>(industry.tasks[0]?.id || '');
+  const [myTaskId, setMyTaskId] = useState<string>(
+    industry.tasks[1]?.id || industry.tasks[0]?.id || ''
+  );
+  const [activeGroupId, setActiveGroupId] = useState<string>('all');
+  const [activeStatus, setActiveStatus] = useState<TaskStatusFilter>('all');
+  const [createDraft, setCreateDraft] = useState<
+    { title?: string; categoryId?: string; groupId?: string } | undefined
+  >(undefined);
+  const [toast, setToast] = useState<DemoToastData | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [replyIndex, setReplyIndex] = useState(0);
+  const [unreadChatCount, setUnreadChatCount] = useState(1);
+  const [isColleagueTyping, setIsColleagueTyping] = useState(false);
+  const [tabDirection, setTabDirection] = useState<1 | -1>(1);
+  const [guidedProgress, setGuidedProgress] = useState({
+    openedTask: false,
+    tickedStep: false,
+    checkedReports: false,
+  });
+
+  const toastTimerRef = useRef<number | null>(null);
+  const replyTimerRef = useRef<number | null>(null);
+
+  // Reset entire workspace cleanly when switching industry slug
+  useEffect(() => {
+    if (replyTimerRef.current) {
+      window.clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+    setTasks(hydrateTasks(industry.tasks));
+    setMessages(hydrateMessages(industry));
+    setNotifications(industry.notifications.map((n) => ({ ...n })));
+    setCurrentScreen('home');
+    historyRef.current = [];
+    setDetailTaskId(industry.tasks[0]?.id || '');
+    setMyTaskId(industry.tasks[1]?.id || industry.tasks[0]?.id || '');
+    setActiveGroupId('all');
+    setActiveStatus('all');
+    setCreateDraft(undefined);
+    setToast(null);
+    setReplyIndex(0);
+    setUnreadChatCount(1);
+    setIsColleagueTyping(false);
+    setTabDirection(1);
+    setGuidedProgress({
+      openedTask: false,
+      tickedStep: false,
+      checkedReports: false,
+    });
+  }, [industry]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (replyTimerRef.current) window.clearTimeout(replyTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((message: string, actionLabel?: string, onAction?: () => void) => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), message, actionLabel, onAction });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 2800);
+  }, []);
+
+  const navigateTo = useCallback(
+    (next: DemoScreenId) => {
+      if (next === currentScreen) return;
+      const prevIdx = industry.tabs.findIndex((t) => t.id === currentScreen);
+      const nextIdx = industry.tabs.findIndex((t) => t.id === next);
+      if (prevIdx !== -1 && nextIdx !== -1) {
+        setTabDirection(nextIdx >= prevIdx ? 1 : -1);
+      }
+      historyRef.current = [...historyRef.current, currentScreen].slice(-8);
+      setCurrentScreen(next);
+      if (next === 'team-chat') {
+        setUnreadChatCount(0);
+      }
+      if (next === 'task-details') {
+        setGuidedProgress((p) => ({ ...p, openedTask: true }));
+      }
+      if (next === 'performance') {
+        setGuidedProgress((p) => ({ ...p, checkedReports: true }));
+      }
+    },
+    [currentScreen, industry.tabs]
+  );
+
+  const handleBack = useCallback(() => {
+    const prev = historyRef.current;
+    setTabDirection(-1);
+    if (prev.length === 0) {
+      setCurrentScreen('home');
+      return;
+    }
+    const next = prev[prev.length - 1];
+    historyRef.current = prev.slice(0, -1);
+    setCurrentScreen(next);
+  }, []);
+
+  const handleResetDemo = () => {
+    if (replyTimerRef.current) {
+      window.clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+    setTasks(hydrateTasks(industry.tasks));
+    setMessages(hydrateMessages(industry));
+    setNotifications(industry.notifications.map((n) => ({ ...n })));
+    setCurrentScreen('home');
+    historyRef.current = [];
+    setDetailTaskId(industry.tasks[0]?.id || '');
+    setMyTaskId(industry.tasks[1]?.id || industry.tasks[0]?.id || '');
+    setActiveGroupId('all');
+    setActiveStatus('all');
+    setCreateDraft(undefined);
+    setUnreadChatCount(1);
+    setIsColleagueTyping(false);
+    setTabDirection(1);
+    setGuidedProgress({
+      openedTask: false,
+      tickedStep: false,
+      checkedReports: false,
+    });
+    showToast(pick('تمت إعادة ضبط التجربة بنجاح', 'Interactive demo reset'));
+  };
+
+  const teamMap = useMemo(
+    () => Object.fromEntries(industry.team.map((m) => [m.id, m])),
+    [industry.team]
+  );
+
+  const currentUser = industry.team[0];
+
+  const activeDetailTask = useMemo(
+    () => tasks.find((t) => t.id === detailTaskId) || tasks[0],
+    [tasks, detailTaskId]
+  );
+
+  const activeMyTask = useMemo(
+    () => tasks.find((t) => t.id === myTaskId) || tasks[0],
+    [tasks, myTaskId]
+  );
+
+  const handleOpenTask = (taskId: string) => {
+    setDetailTaskId(taskId);
+    setMyTaskId(taskId);
+    navigateTo('task-details');
+  };
+
+  const handleToggleStep = (taskId: string, stepId: string) => {
+    let completedTaskNow = false;
+    setTasks((prev) =>
+      prev.map((task) => {
+        if (task.id !== taskId) return task;
+        const nextSteps = task.steps.map((s) =>
+          s.id === stepId ? { ...s, done: !s.done } : s
+        );
+        const doneCount = nextSteps.filter((s) => s.done).length;
+        const nextProgress =
+          nextSteps.length > 0 ? Math.round((doneCount / nextSteps.length) * 100) : 0;
+        let nextStatus: TaskStatus = task.status;
+        if (nextProgress >= 100) {
+          nextStatus = 'completed';
+          completedTaskNow = true;
+        } else if (nextProgress > 0) {
+          nextStatus = 'in-progress';
+        } else {
+          nextStatus = 'pending';
+        }
+        return {
+          ...task,
+          steps: nextSteps,
+          progress: nextProgress,
+          status: nextStatus,
+        };
+      })
+    );
+    setGuidedProgress((p) => ({ ...p, tickedStep: true }));
+    if (completedTaskNow) {
+      showToast(
+        pick('تم إتمام المهمة وتحديث مؤشرات الأداء!', 'Task completed — KPIs updated!'),
+        pick('الأداء', 'Reports'),
+        () => navigateTo('performance')
+      );
+    } else {
+      showToast(pick('تم تحديث نسبة الإنجاز ومؤشر الأداء', 'Progress & Team IQ updated'));
+    }
+  };
+
+  const handleAddNoteOrComment = (taskId: string, text: string) => {
+    const timeStr = formatCurrentClockTime(lang);
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              notes: [
+                ...t.notes,
+                {
+                  id: `note-${Date.now()}`,
+                  author: currentUser.name,
+                  text: { ar: text, en: text },
+                  time: { ar: timeStr, en: timeStr },
+                },
+              ],
+            }
+          : t
+      )
+    );
+    showToast(pick('تمت إضافة الملاحظة', 'Comment added'));
+  };
+
+  const handleAddAttachment = (taskId: string) => {
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              attachments: [
+                ...(t.attachments || []),
+                {
+                  id: `att-${Date.now()}`,
+                  name: `Report-${t.refCode}.pdf`,
+                  type: 'PDF',
+                  size: '1.4 MB',
+                },
+              ],
+            }
+          : t
+      )
+    );
+    showToast(pick('تم إرفاق المستند بنجاح', 'Document attached'));
+  };
+
+  const handleToggleReminder = (taskId: string, kind: 'reminder' | 'alarm') => {
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              hasReminder: kind === 'reminder' ? !t.hasReminder : t.hasReminder,
+              hasAlarm: kind === 'alarm' ? !t.hasAlarm : t.hasAlarm,
+            }
+          : t
+      )
+    );
+    showToast(pick('تم تحديث إعدادات التذكير', 'Reminder schedule updated'));
+  };
+
+  const handleCompleteTask = (taskId: string) => {
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              status: 'completed',
+              progress: 100,
+              steps: t.steps.map((s) => ({ ...s, done: true })),
+            }
+          : t
+      )
+    );
+    setGuidedProgress((p) => ({ ...p, tickedStep: true }));
+    showToast(
+      pick('تم اعتماد المهمة وإغلاقها بنجاح', 'Task approved & completed'),
+      pick('الأداء', 'Reports'),
+      () => navigateTo('performance')
+    );
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    if (tasks.length <= 1) {
+      showToast(pick('لا يمكن حذف آخر مهمة في العرض', 'Cannot delete last demo task'));
+      return;
+    }
+    const remaining = tasks.filter((t) => t.id !== taskId);
+    setTasks(remaining);
+    setDetailTaskId(remaining[0].id);
+    setMyTaskId(remaining[0].id);
+    navigateTo('tasks');
+    showToast(pick('تم حذف المهمة', 'Task deleted'));
+  };
+
+  const handleCreateTask = (newTask: RuntimeTask) => {
+    setTasks((prev) => [newTask, ...prev]);
+    setDetailTaskId(newTask.id);
+    setMyTaskId(newTask.id);
+    setCreateDraft(undefined);
+    setUnreadChatCount((c) => c + 1);
+
+    const timeStr = formatCurrentClockTime(lang);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `msg-${Date.now()}`,
+        senderId: currentUser.id,
+        isSelf: true,
+        text: {
+          ar: `تمت إضافة مهمة جديدة: ${newTask.title.ar}`,
+          en: `New task assigned: ${newTask.title.en}`,
+        },
+        attachedTaskId: newTask.id,
+        time: { ar: timeStr, en: timeStr },
+      },
+    ]);
+
+    navigateTo('task-details');
+    showToast(pick('تم إنشاء المهمة وإرسالها للقناة', 'Task created & posted to chat'));
+  };
+
+  const handleSendChatMessage = (text: string) => {
+    const timeStr = formatCurrentClockTime(lang);
+    const userMsg: RuntimeMessage = {
+      id: `msg-${Date.now()}`,
+      senderId: currentUser.id,
+      isSelf: true,
+      text: { ar: text, en: text },
+      time: { ar: timeStr, en: timeStr },
+    };
+    setMessages((prev) => [...prev, userMsg]);
+
+    if (industry.scriptedReplies.length > 0) {
+      const reply = industry.scriptedReplies[replyIndex % industry.scriptedReplies.length];
+      setReplyIndex((i) => i + 1);
+      setIsColleagueTyping(true);
+      if (replyTimerRef.current) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+      replyTimerRef.current = window.setTimeout(() => {
+        setIsColleagueTyping(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `reply-${Date.now()}`,
+            senderId: reply.senderId,
+            isSelf: false,
+            text: reply.text,
+            time: { ar: formatCurrentClockTime('ar'), en: formatCurrentClockTime('en') },
+          },
+        ]);
+      }, 580);
+    }
+  };
+
+  const activeTabIndex = Math.max(
+    0,
+    industry.tabs.findIndex((t) => t.id === currentScreen)
+  );
+  const activeTab = industry.tabs[activeTabIndex] || industry.tabs[0];
+
+  const handlePrevStep = () => {
+    const prevIdx = (activeTabIndex - 1 + industry.tabs.length) % industry.tabs.length;
+    navigateTo(industry.tabs[prevIdx].id);
+  };
+
+  const handleNextStep = () => {
+    const nextIdx = (activeTabIndex + 1) % industry.tabs.length;
+    navigateTo(industry.tabs[nextIdx].id);
+  };
+
+  const headerTitleMap: Record<DemoScreenId, { title: string; subtitle: string }> = {
+    home: {
+      title: pick(industry.workspace.name.ar, industry.workspace.name.en),
+      subtitle: pick(industry.workspace.subtitle.ar, industry.workspace.subtitle.en),
+    },
+    tasks: {
+      title: pick('المهام اليومية', 'Tasks'),
+      subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+    },
+    'task-details': {
+      title: pick('تفاصيل المهمة', 'Task Details'),
+      subtitle: activeDetailTask?.refCode || '',
+    },
+    'create-task': {
+      title: pick('مهمة جديدة', 'New task'),
+      subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+    },
+    'my-task': {
+      title: pick('مهامي', 'My Tasks'),
+      subtitle: activeMyTask?.refCode || '',
+    },
+    'team-chat': {
+      title: pick('محادثة الفريق', 'Team Chat'),
+      subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+    },
+    performance: {
+      title: pick('تقارير الأداء', 'Performance'),
+      subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+    },
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      {/* Guided "Try it yourself" Bar with 3 Numbered Steps */}
+      <div
+        className="hero-enter viara-card mx-auto mt-8 max-w-4xl px-4 py-3.5 sm:px-5"
+        style={{ animationDelay: '180ms' }}
+      >
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <span
+            className={`text-[13px] font-semibold text-primary shrink-0 ${
+              lang === 'en' ? 'uppercase tracking-wider' : ''
+            }`}
+          >
+            {pick('جرّب بنفسك الآن', 'Try it yourself')}
+          </span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {industry.trySteps.map((step, idx) => {
+              const targetScreen: DemoScreenId =
+                idx === 0 ? 'task-details' : idx === 1 ? 'my-task' : 'performance';
+              const isDone =
+                idx === 0
+                  ? guidedProgress.openedTask
+                  : idx === 1
+                    ? guidedProgress.tickedStep
+                    : guidedProgress.checkedReports;
+
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => navigateTo(targetScreen)}
+                  className="min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-[13px] font-medium text-foreground hover:border-[var(--border-hover)] transition-colors duration-150 cursor-pointer"
+                >
+                  <span
+                    style={!isDone ? { animationDelay: `${550 + idx * 240}ms` } : undefined}
+                    className={`size-5 rounded-full text-[13px] font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors duration-150 ${
+                      isDone
+                        ? 'bg-primary text-primary-foreground'
+                        : 'badge-pulse-once bg-[var(--step-dot-bg)] text-[var(--step-dot-fg)]'
+                    }`}
+                  >
+                    {isDone ? <Check className="size-3.5 stroke-[2.5] check-pop" /> : idx + 1}
+                  </span>
+                  <span>{pick(step.ar, step.en)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Split Layout: Vertically centered on Desktop; Tabs become horizontal scroller above Phone on small screens */}
+      <div className="mt-10 min-w-0">
+        <div className="flex flex-col items-center gap-8 min-[1025px]:grid min-[1025px]:grid-cols-[auto_minmax(0,520px)] min-[1025px]:items-center min-[1025px]:justify-center min-[1025px]:gap-12 xl:gap-16">
+          {/* Column 1 (Right in RTL Desktop, Order 2 below tabs on small screens): Phone Mockup + Caption Below Phone */}
+          <div
+            className="hero-enter order-2 min-[1025px]:order-1 w-full min-w-0 flex flex-col items-center gap-4 min-[1025px]:w-auto"
+            style={{ animationDelay: '460ms' }}
+          >
+            <DeviceFrame
+              currentTime="9:41"
+              onSwipeNext={handleNextStep}
+              onSwipePrev={handlePrevStep}
+              isFocusMode={isFullscreen}
+              toast={toast}
+              header={
+                currentScreen === 'team-chat' ? undefined : (
+                  <DemoHeader
+                    screen={currentScreen}
+                    title={headerTitleMap[currentScreen].title}
+                    subtitle={headerTitleMap[currentScreen].subtitle}
+                    onBack={handleBack}
+                    onRefresh={() =>
+                      showToast(pick('تم تحديث البيانات لحظياً', 'Workspace synced'))
+                    }
+                    onEdit={() => {
+                      if (activeDetailTask) {
+                        setMyTaskId(activeDetailTask.id);
+                      }
+                      navigateTo('my-task');
+                    }}
+                    industry={industry}
+                    currentUser={currentUser}
+                    notifications={notifications}
+                    onNotificationClick={(n) => {
+                      setNotifications((prev) =>
+                        prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
+                      );
+                      handleOpenTask(n.taskId);
+                    }}
+                    onMarkAllRead={() => {
+                      setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+                      showToast(pick('تم تحديد كل الإشعارات كمقروءة', 'All marked as read'));
+                    }}
+                  />
+                )
+              }
+              bottomNav={
+                <DemoBottomNav
+                  activeScreen={currentScreen}
+                  onSelect={navigateTo}
+                  unreadChatCount={unreadChatCount}
+                />
+              }
+            >
+              <AnimatePresence mode="wait" custom={tabDirection} initial={false}>
+                <motion.div
+                  key={`${industry.slug}-${currentScreen}`}
+                  custom={tabDirection}
+                  variants={{
+                    enter: (d: 1 | -1) => ({ opacity: 0, x: (isRtl ? -1 : 1) * d * 12 }),
+                    center: { opacity: 1, x: 0 },
+                    exit: (d: 1 | -1) => ({ opacity: 0, x: (isRtl ? 1 : -1) * d * 12 }),
+                  }}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex-1 min-h-0 flex flex-col overflow-hidden"
+                >
+                  {currentScreen === 'home' && (
+                    <HomeScreen
+                      industry={industry}
+                      tasks={tasks}
+                      onNavigate={navigateTo}
+                      onOpenTask={handleOpenTask}
+                      onOpenCreateTask={() => {
+                        setCreateDraft(undefined);
+                        navigateTo('create-task');
+                      }}
+                      onShowToast={(m) => showToast(m)}
+                    />
+                  )}
+                  {currentScreen === 'tasks' && (
+                    <TasksScreen
+                      industry={industry}
+                      tasks={tasks}
+                      teamMap={teamMap}
+                      activeGroupId={activeGroupId}
+                      activeStatus={activeStatus}
+                      onGroupChange={setActiveGroupId}
+                      onStatusChange={setActiveStatus}
+                      onOpenTask={handleOpenTask}
+                      onOpenCreateTask={() => {
+                        setCreateDraft(undefined);
+                        navigateTo('create-task');
+                      }}
+                      onNavigate={navigateTo}
+                    />
+                  )}
+                  {currentScreen === 'task-details' && activeDetailTask && (
+                    <TaskDetailScreen
+                      industry={industry}
+                      task={activeDetailTask}
+                      teamMap={teamMap}
+                      onToggleStep={handleToggleStep}
+                      onAddComment={handleAddNoteOrComment}
+                      onAddAttachment={handleAddAttachment}
+                      onToggleReminder={handleToggleReminder}
+                      onCompleteTask={handleCompleteTask}
+                      onDeleteTask={handleDeleteTask}
+                      onGoToExecution={() => {
+                        setMyTaskId(activeDetailTask.id);
+                        navigateTo('my-task');
+                      }}
+                    />
+                  )}
+                  {currentScreen === 'create-task' && (
+                    <CreateTaskScreen
+                      industry={industry}
+                      initialDraft={createDraft}
+                      onCreateTask={handleCreateTask}
+                      onShowToast={(m) => showToast(m)}
+                    />
+                  )}
+                  {currentScreen === 'my-task' && activeMyTask && (
+                    <MyTaskScreen
+                      industry={industry}
+                      tasks={tasks}
+                      activeTask={activeMyTask}
+                      onSelectTask={setMyTaskId}
+                      onToggleStep={handleToggleStep}
+                      onAddNote={handleAddNoteOrComment}
+                      onCompleteTask={handleCompleteTask}
+                      onNavigate={navigateTo}
+                    />
+                  )}
+                  {currentScreen === 'team-chat' && (
+                    <TeamChatScreen
+                      industry={industry}
+                      messages={messages}
+                      tasks={tasks}
+                      teamMap={teamMap}
+                      isColleagueTyping={isColleagueTyping}
+                      onSendMessage={handleSendChatMessage}
+                      onOpenTask={handleOpenTask}
+                      onOpenCreateTask={() => {
+                        setCreateDraft(undefined);
+                        navigateTo('create-task');
+                      }}
+                      onBack={handleBack}
+                      onShowToast={(m) => showToast(m)}
+                    />
+                  )}
+                  {currentScreen === 'performance' && (
+                    <PerformanceScreen
+                      industry={industry}
+                      tasks={tasks}
+                      onNavigate={navigateTo}
+                      onShowToast={(m) => showToast(m)}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </DeviceFrame>
+
+            {/* Caption under Phone showing Active Tab Name & Description */}
+            <div className="viara-card w-full max-w-[368px] px-4 py-3.5 text-center">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrevStep}
+                  aria-label={pick('الشاشة السابقة', 'Previous screen')}
+                  className="size-11 rounded-[var(--radius-md)] border border-[var(--border)] flex items-center justify-center text-muted-foreground hover:text-primary hover:border-[var(--border-accent)] transition-colors duration-150 cursor-pointer shrink-0"
+                >
+                  {isRtl ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+                </button>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={`${industry.slug}-${activeTab.id}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
+                    className="min-w-0 flex-1"
+                  >
+                    <p className="text-[14px] font-bold text-foreground">
+                      <span className="text-primary tabular-nums">{activeTab.num}</span>{' '}
+                      <span className="text-muted-foreground" aria-hidden="true">
+                        ·
+                      </span>{' '}
+                      {pick(activeTab.title.ar, activeTab.title.en)}
+                    </p>
+                    <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
+                      {pick(activeTab.description.ar, activeTab.description.en)}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  aria-label={pick('الشاشة التالية', 'Next screen')}
+                  className="size-11 rounded-[var(--radius-md)] border border-[var(--border)] flex items-center justify-center text-muted-foreground hover:text-primary hover:border-[var(--border-accent)] transition-colors duration-150 cursor-pointer shrink-0"
+                >
+                  {isRtl ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Utility Controls: Reset & Expand */}
+            <div className="flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleResetDemo}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-card px-4 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-[var(--border-hover)] transition-colors duration-150 cursor-pointer"
+              >
+                <RotateCcw className="size-4" />
+                <span>{pick('إعادة ضبط البيانات', 'Reset Demo')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsFullscreen((v) => !v)}
+                className="hidden sm:inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-card px-4 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-[var(--border-hover)] transition-colors duration-150 cursor-pointer"
+              >
+                {isFullscreen ? (
+                  <>
+                    <Minimize2 className="size-4" />
+                    <span>{pick('حجم قياسي', 'Compact Phone')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="size-4" />
+                    <span>{pick('تكبير الهاتف', 'Expand Phone')}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Column 2 (Left in RTL Desktop, Order 1 Horizontal Scroller above Phone on Small Screens): 7 Clickable Feature Tabs */}
+          <div className="order-1 min-[1025px]:order-2 w-full min-w-0 space-y-3 text-start">
+            <div
+              role="tablist"
+              aria-label={pick('شاشات التطبيق السبع', 'Seven app screens')}
+              className="flex gap-3 overflow-x-auto no-scrollbar pb-2 min-[1025px]:flex-col min-[1025px]:overflow-visible min-[1025px]:pb-0"
+            >
+              {industry.tabs.map((tab, tabIdx) => {
+                const Icon = TAB_ICONS[tab.icon];
+                const isSelected = currentScreen === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => navigateTo(tab.id)}
+                    style={{ animationDelay: `${200 + tabIdx * 40}ms` }}
+                    className={`hero-enter relative shrink-0 w-[250px] min-[1025px]:w-full min-h-[44px] text-start rounded-[var(--radius-lg)] border p-4 transition-all duration-200 hover:translate-x-1 rtl:hover:-translate-x-1 cursor-pointer flex items-start gap-3.5 ${
+                      isSelected
+                        ? 'bg-card border-[var(--border-accent)] min-[1025px]:bg-transparent min-[1025px]:border-transparent'
+                        : 'bg-transparent border-[var(--border)] hover:border-[var(--border-hover)] hover:bg-[var(--surface-hover)]'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId={`active-feature-tab-${industry.slug}`}
+                        aria-hidden="true"
+                        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                        className="hidden min-[1025px]:block absolute inset-0 rounded-[var(--radius-lg)] bg-card border border-[var(--border-accent)] shadow-[var(--shadow-card)] pointer-events-none"
+                      />
+                    )}
+
+                    <motion.span
+                      animate={{ scale: isSelected ? [1, 1.14, 1] : 1 }}
+                      transition={{ duration: 0.24 }}
+                      className={`relative z-10 size-10 rounded-[var(--radius-md)] flex items-center justify-center shrink-0 border transition-colors duration-150 ${
+                        isSelected
+                          ? 'bg-primary text-primary-foreground border-transparent'
+                          : 'bg-[var(--surface-hover)] border-[var(--border)] text-primary'
+                      }`}
+                    >
+                      <Icon className="size-5 stroke-[1.75]" />
+                    </motion.span>
+
+                    <span className="relative z-10 min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="text-[13px] font-bold tabular-nums text-primary">
+                          {tab.num}
+                        </span>
+                        <span className="text-[15px] font-bold text-foreground leading-snug">
+                          {pick(tab.title.ar, tab.title.en)}
+                        </span>
+                      </span>
+                      <span className="mt-1 block text-[13px] leading-relaxed text-muted-foreground">
+                        {pick(tab.description.ar, tab.description.en)}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </MotionConfig>
+  );
+};
