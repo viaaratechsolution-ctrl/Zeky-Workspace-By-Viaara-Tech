@@ -29,7 +29,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ altSurface = false }
         altSurface ? 'section-surface-alt' : ''
       }`}
     >
-      <div className="viara-container viara-section text-start">
+      <div className="viaara-container viaara-section text-start">
         <div className="grid gap-12 lg:grid-cols-[1.05fr_1.35fr] lg:items-start">
           <Reveal>
             <p className={`text-[13px] font-semibold text-primary ${labelStyle}`}>
@@ -54,7 +54,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ altSurface = false }
               const Icon = SERVICE_ICONS[srv.icon];
               return (
                 <Reveal key={srv.title} variant="card" delayMs={idx * 65} className="h-full">
-                  <div className="viara-card viara-card-interactive h-full p-6 flex flex-col">
+                  <div className="viaara-card viaara-card-interactive h-full p-6 flex flex-col">
                     <span className="inline-flex size-11 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-primary border border-[var(--border-accent)] shrink-0">
                       <Icon className="size-5 stroke-[1.75]" />
                     </span>

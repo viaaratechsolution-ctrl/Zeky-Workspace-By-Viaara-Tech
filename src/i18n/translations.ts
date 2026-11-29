@@ -484,10 +484,10 @@ export interface SiteDictionary {
 export const translations: Record<Language, SiteDictionary> = {
   ar: {
     meta: {
-      title: 'Viara Tech — Real Estate Projects, Sales & Handover Management Platform',
+      title: 'Viaara Tech — Real Estate Projects, Sales & Handover Management Platform',
       description:
         'An integrated operations platform for real estate sales, handover, site, and customer service teams, with instant visibility into project performance.',
-      ogTitle: 'Viara Tech — Real Estate Projects, Sales & Handover Management Platform',
+      ogTitle: 'Viaara Tech — Real Estate Projects, Sales & Handover Management Platform',
       ogDescription:
         'An integrated operations platform for real estate sales, handover, site, and customer service teams, with instant visibility into project performance.',
     },
@@ -1112,10 +1112,10 @@ export const translations: Record<Language, SiteDictionary> = {
 
   en: {
     meta: {
-      title: 'Viara Tech — Real Estate Projects, Sales & Handover Management Platform',
+      title: 'Viaara Tech — Real Estate Projects, Sales & Handover Management Platform',
       description:
         'An integrated operations platform for real estate sales, handover, site, and customer service teams, with instant visibility into project performance.',
-      ogTitle: 'Viara Tech — Real Estate Projects, Sales & Handover Management Platform',
+      ogTitle: 'Viaara Tech — Real Estate Projects, Sales & Handover Management Platform',
       ogDescription:
         'An integrated operations platform for real estate sales, handover, site, and customer service teams, with instant visibility into project performance.',
     },

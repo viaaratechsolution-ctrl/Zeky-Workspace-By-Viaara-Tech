@@ -33,10 +33,10 @@ function upsertCanonical(href: string) {
 
 function upsertJsonLd(payload: RouteSeoPayload, fullUrl: string, fullImageUrl: string) {
   if (typeof document === 'undefined') return;
-  let script = document.getElementById('viara-jsonld') as HTMLScriptElement | null;
+  let script = document.getElementById('viaara-jsonld') as HTMLScriptElement | null;
   if (!script) {
     script = document.createElement('script');
-    script.id = 'viara-jsonld';
+    script.id = 'viaara-jsonld';
     script.type = 'application/ld+json';
     document.head.appendChild(script);
   }
@@ -44,7 +44,7 @@ function upsertJsonLd(payload: RouteSeoPayload, fullUrl: string, fullImageUrl: s
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: payload.industryName ? `Viara Tech — ${payload.industryName}` : 'Viara Tech Workspace',
+    name: payload.industryName ? `Viaara Tech — ${payload.industryName}` : 'Viaara Tech Workspace',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'iOS, Android, Web',
     inLanguage: payload.lang === 'ar' ? 'ar-EG' : 'en-US',
@@ -53,7 +53,7 @@ function upsertJsonLd(payload: RouteSeoPayload, fullUrl: string, fullImageUrl: s
     description: payload.description,
     publisher: {
       '@type': 'Organization',
-      name: 'Viara Tech',
+      name: 'Viaara Tech',
       url: typeof window !== 'undefined' ? window.location.origin : '',
     },
   };
@@ -95,7 +95,7 @@ function upsertZekyJsonLd(lang: Language) {
     ],
     publisher: {
       '@type': 'Organization',
-      name: 'Viara Tech',
+      name: 'Viaara Tech',
     },
   };
 

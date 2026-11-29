@@ -31,7 +31,7 @@ export const IndustrySwitcherBar: React.FC<IndustrySwitcherBarProps> = ({
 
   return (
     <div className="md:sticky md:top-16 z-40 border-b border-[var(--border)] bg-[var(--glass-bg)] backdrop-blur-xl">
-      <div className="viara-container py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="viaara-container py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => onSelectIndustry('/')}

@@ -92,7 +92,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة إدارة المبيعات والتسليمات العقارية',
-        en: 'Viara Tech — Real Estate Sales & Handover Operations Demo',
+        en: 'Viaara Tech — Real Estate Sales & Handover Operations Demo',
       },
       description: {
         ar: 'تجربة تفاعلية لمنصة تشغيل فرق المبيعات العقارية، تسليم الفيلات، معاينة المواقع، ومتابعة العملاء لحظياً.',
@@ -432,7 +432,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة تشغيل المقاهي وسلاسل القهوة',
-        en: 'Viara Tech — Cafés & Coffee Chains Operations Demo',
+        en: 'Viaara Tech — Cafés & Coffee Chains Operations Demo',
       },
       description: {
         ar: 'نظام تشغيل يومي لفروع القهوة: قوائم HACCP وFIFO، معايرة ماكينات الإسبريسو، طلبات المتجر الإلكتروني، وتوريدات الشركات.',
@@ -708,7 +708,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة تشغيل المستشفيات وسلاسل العيادات',
-        en: 'Viara Tech — Hospitals & Clinic Chains Operations Demo',
+        en: 'Viaara Tech — Hospitals & Clinic Chains Operations Demo',
       },
       description: {
         ar: 'إدارة يومية لفرق التمريض ومكافحة العدوى والمعامل ومتابعة المرضى عبر فروع العيادات في مصر.',
@@ -958,7 +958,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة إدارة الصالونات النسائية ومراكز التجميل',
-        en: 'Viara Tech — Women’s Salons & Beauty Centers Operations Demo',
+        en: 'Viaara Tech — Women’s Salons & Beauty Centers Operations Demo',
       },
       description: {
         ar: 'نظم حجوزات العميلات، جرد صبغات ومنتجات العناية، تعقيم الأدوات، وجداول خبيرات التجميل عبر فروعك.',
@@ -1207,7 +1207,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة تشغيل المطاعم والمطابخ السحابية',
-        en: 'Viara Tech — Restaurants & Cloud Kitchens Operations Demo',
+        en: 'Viaara Tech — Restaurants & Cloud Kitchens Operations Demo',
       },
       description: {
         ar: 'نظم خطوط تحضير المطبخ، فحص سلامة الغذاء، استلام الموردين، ومراقبة الهدر عبر فروعك والمطابخ السحابية.',
@@ -1454,7 +1454,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة تشغيل المدارس ومراكز التدريب',
-        en: 'Viara Tech — Schools & Training Centers Operations Demo',
+        en: 'Viaara Tech — Schools & Training Centers Operations Demo',
       },
       description: {
         ar: 'تنسيق ملفات القبول، غياب الطلاب، تواصل أولياء الأمور، لجان الامتحانات، وطلبات الصيانة المدرسية.',
@@ -1701,7 +1701,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة تشغيل الفنادق والمنتجعات السياحية',
-        en: 'Viara Tech — Hotels & Resorts Operations Demo',
+        en: 'Viaara Tech — Hotels & Resorts Operations Demo',
       },
       description: {
         ar: 'تنسيق فوري بين الاستقبال والإشراف الداخلي Housekeeping والصيانة وتنفيذ طلبات النزلاء في فنادق مصر.',
@@ -1946,7 +1946,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة إدارة المرافق والصيانة الميدانية SLA',
-        en: 'Viara Tech — Facility & Maintenance Companies Operations Demo',
+        en: 'Viaara Tech — Facility & Maintenance Companies Operations Demo',
       },
       description: {
         ar: 'توزيع أوامر الشغل للمهندسين والفنيين، تتبع الزيارات الميدانية، صرف قطع الغيار، وضمان الالتزام بعقود الصيانة SLA.',
@@ -2194,7 +2194,7 @@ export const INDUSTRIES: IndustryConfig[] = [
     seo: {
       title: {
         ar: 'فيارا تك — منصة تشغيل شركات التأمين والبنوك',
-        en: 'Viara Tech — Insurance & Banking Operations Demo',
+        en: 'Viaara Tech — Insurance & Banking Operations Demo',
       },
       description: {
         ar: 'إدارة ملفات التعويضات والمطالبات، متابعة طلبات التمويل، إغلاق شكاوى العملاء، ومراجعات الامتثال الرقابي KYC.',

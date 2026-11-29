@@ -239,7 +239,7 @@
   html:not(.theme-preload) header,
   html:not(.theme-preload) footer,
   html:not(.theme-preload) section,
-  html:not(.theme-preload) .viara-card,
+  html:not(.theme-preload) .viaara-card,
   html:not(.theme-preload) .btn-primary,
   html:not(.theme-preload) .btn-secondary {
     transition:
@@ -283,7 +283,7 @@
 }
 
 /* Reusable Layout & Surface System */
-.viara-container {
+.viaara-container {
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
@@ -291,17 +291,17 @@
 }
 
 @media (min-width: 640px) {
-  .viara-container {
+  .viaara-container {
     padding-inline: var(--space-6);
   }
 }
 
-.viara-section {
+.viaara-section {
   padding-block: var(--section-py-mobile);
 }
 
 @media (min-width: 768px) {
-  .viara-section {
+  .viaara-section {
     padding-block: var(--section-py-desktop);
   }
 }
@@ -358,7 +358,7 @@
   animation: anchorTargetHighlight 950ms var(--motion-ease);
 }
 
-.viara-card {
+.viaara-card {
   background-color: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -370,7 +370,7 @@
     background-color 250ms ease;
 }
 
-.viara-card-interactive:hover {
+.viaara-card-interactive:hover {
   transform: translateY(-4px);
   border-color: var(--border-hover);
   box-shadow: var(--shadow-card-hover);
@@ -1183,7 +1183,7 @@ html[dir="ltr"][data-nav-dir="forward"]::view-transition-new(page-content) {
   ::view-transition-group(industry-title-hero) {
     animation-duration: 150ms !important;
   }
-  .viara-card,
+  .viaara-card,
   .btn-primary,
   .btn-primary::after,
   .btn-secondary,

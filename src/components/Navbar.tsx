@@ -191,7 +191,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
 
   const mobileLinks = [
     { href: '/', label: pick('جميع القطاعات', 'All Industries') },
-    ...(isHome ? [{ href: '#about', label: pick('عن فيارا تك', 'About Viara Tech') }] : []),
+    ...(isHome ? [{ href: '#about', label: pick('عن فيارا تك', 'About Viaara Tech') }] : []),
     { href: '#workflow', label: pick('كيف يعمل', 'How it works') },
     ...(isHome ? [{ href: '#team', label: pick('فريق العمل', 'Team') }] : []),
     { href: '#get-app', label: pick('حمّل التطبيق', 'Download') },
@@ -205,17 +205,17 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
           : 'bg-transparent backdrop-blur-0 border-transparent'
       }`}
     >
-      <div className="viara-container flex h-16 items-center justify-between gap-4">
+      <div className="viaara-container flex h-16 items-center justify-between gap-4">
         {/* Brand Logo */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
-          aria-label={pick('فيارا تك — الرئيسية', 'Viara Tech Home')}
+          aria-label={pick('فيارا تك — الرئيسية', 'Viaara Tech Home')}
           className="flex items-center shrink-0 rounded-[var(--radius-sm)]"
         >
           <img
             src="/brand/viaara-logo.webp"
-            alt="Viara Tech"
+            alt="Viaara Tech"
             width={118}
             height={36}
             className="h-9 w-auto object-contain"

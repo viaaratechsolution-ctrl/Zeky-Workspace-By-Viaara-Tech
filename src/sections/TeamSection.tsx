@@ -70,7 +70,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({ variant = 'full', altS
           altSurface ? 'section-surface-alt' : ''
         }`}
       >
-        <div className="viara-container py-12">
+        <div className="viaara-container py-12">
           <div className="flex items-center justify-between gap-4">
             <p className={`text-[13px] font-semibold text-muted-foreground ${roleBadgeTypography}`}>
               {pick('فريق الهندسة والتصميم في فيارا تك', 'Engineered & Designed by Viaara Tech')}
@@ -145,7 +145,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({ variant = 'full', altS
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.98, y: -2 }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="viara-card mx-auto mt-4 max-w-2xl px-5 py-4 text-center"
+                className="viaara-card mx-auto mt-4 max-w-2xl px-5 py-4 text-center"
               >
                 <p className="text-[14px] font-bold text-foreground">
                   {pick(activeMember.name.ar, activeMember.name.en)}{' '}
@@ -175,7 +175,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({ variant = 'full', altS
         altSurface ? 'section-surface-alt' : ''
       }`}
     >
-      <div className="viara-container viara-section">
+      <div className="viaara-container viaara-section">
         <Reveal className="max-w-2xl mx-auto text-center">
           <p className={`text-[13px] font-semibold text-primary ${roleBadgeTypography}`}>
             {teamT.kicker}
@@ -200,7 +200,7 @@ export const TeamSection: React.FC<TeamSectionProps> = ({ variant = 'full', altS
 
             return (
               <Reveal key={member.id} variant="card" delayMs={idx * 65} className="h-full">
-                <article className="viara-card viara-card-interactive group h-full flex flex-col p-6">
+                <article className="viaara-card viaara-card-interactive group h-full flex flex-col p-6">
                   <TeamPhoto
                     src={member.photo}
                     alt={`${teamT.photoAltPrefix} ${memberName}`}

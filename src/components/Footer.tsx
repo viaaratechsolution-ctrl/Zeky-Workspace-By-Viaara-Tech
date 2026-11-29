@@ -15,7 +15,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
     <footer className="section-divider-glow bg-background">
       <Reveal>
-        <div className="viara-container py-12 space-y-8 text-start">
+        <div className="viaara-container py-12 space-y-8 text-start">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.45fr_1fr_0.85fr] md:items-start">
           {/* Brand + Short Tagline */}
           <div className="space-y-3">
@@ -25,12 +25,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 e.preventDefault();
                 onNavigate('/');
               }}
-              aria-label={pick('فيارا تك — الرئيسية', 'Viara Tech Home')}
+              aria-label={pick('فيارا تك — الرئيسية', 'Viaara Tech Home')}
               className="inline-flex items-center rounded-[var(--radius-sm)]"
             >
               <img
                 src="/brand/viaara-logo.webp"
-                alt="Viara Tech"
+                alt="Viaara Tech"
                 width={118}
                 height={36}
                 className="h-9 w-auto object-contain"

@@ -55,7 +55,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
       <section ref={heroSectionRef} className="relative overflow-hidden border-b border-[var(--border)]">
         <AmbientBackground inView={heroInView} variant="home" />
 
-        <div className="viara-container relative py-16 md:py-24 text-center">
+        <div className="viaara-container relative py-16 md:py-24 text-center">
           <p
             className={`hero-enter inline-flex items-center gap-2 text-[13px] font-semibold text-primary ${labelStyle}`}
             style={{ animationDelay: '0ms' }}
@@ -114,7 +114,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
         aria-labelledby="industries-heading"
         className="section-divider-glow scroll-mt-24 section-surface-alt"
       >
-        <div className="viara-container viara-section">
+        <div className="viaara-container viaara-section">
           <Reveal className="max-w-2xl mx-auto text-center">
             <p className={`text-[13px] font-semibold text-primary ${labelStyle}`}>
               {pick('اختر قطاعك للتجربة الحية', 'Interactive Industry Demos')}
@@ -148,7 +148,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, transitionSlug }
                       e.preventDefault();
                       onNavigate(`/${industry.slug}`);
                     }}
-                    className="viara-card viara-card-interactive spotlight-card group h-full p-6 cursor-pointer flex flex-col justify-between gap-6"
+                    className="viaara-card viaara-card-interactive spotlight-card group h-full p-6 cursor-pointer flex flex-col justify-between gap-6"
                   >
                     <div className="relative z-10 space-y-4">
                       <div className="flex items-center justify-between gap-3">

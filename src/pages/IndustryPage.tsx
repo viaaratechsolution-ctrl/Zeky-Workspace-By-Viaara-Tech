@@ -60,7 +60,7 @@ export const IndustryPage: React.FC<IndustryPageProps> = ({
           industrySlug={industry.slug}
         />
 
-        <div className="viara-container relative pt-10 pb-14 md:pt-14 md:pb-24">
+        <div className="viaara-container relative pt-10 pb-14 md:pt-14 md:pb-24">
           <div className="max-w-3xl mx-auto text-center">
             <p
               className={`hero-enter inline-flex items-center gap-2 text-[13px] font-semibold text-primary ${labelStyle}`}

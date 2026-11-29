@@ -226,12 +226,12 @@ export default function App() {
     } else {
       applyRouteSeo({
         title: pick(
-          'Viara Tech — منصة إدارة فرق العمل والعمليات الميدانية لجميع القطاعات',
-          'Viara Tech — Multi-Industry Team & Operations Workspace App'
+          'Viaara Tech — منصة إدارة فرق العمل والعمليات الميدانية لجميع القطاعات',
+          'Viaara Tech — Multi-Industry Team & Operations Workspace App'
         ),
         description: pick(
           'جرّب منصة فيارا تك تفاعلياً عبر 9 قطاعات أعمال في مصر: العقارات، الكافيهات، العيادات، الصالونات، المطاعم، المدارس، الفنادق، الصيانة، والبنوك.',
-          'Explore Viara Tech live across 9 Egyptian business sectors: Real Estate, Cafes, Clinics, Salons, Restaurants, Schools, Hotels, Facility Management, and Banking.'
+          'Explore Viaara Tech live across 9 Egyptian business sectors: Real Estate, Cafes, Clinics, Salons, Restaurants, Schools, Hotels, Facility Management, and Banking.'
         ),
         path: '/',
         ogImage: '/og/home.svg',

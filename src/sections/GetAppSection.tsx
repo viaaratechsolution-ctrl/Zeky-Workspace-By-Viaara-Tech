@@ -134,7 +134,7 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
         />
       </div>
 
-      <div className="mx-auto w-full max-w-[1000px] px-4 sm:px-6 viara-section relative z-10 text-center">
+      <div className="mx-auto w-full max-w-[1000px] px-4 sm:px-6 viaara-section relative z-10 text-center">
         {/* Centered Single-Column Stack (max-w 760px) */}
         <div className="mx-auto flex w-full max-w-[760px] flex-col items-center text-center">
           {/* 1. Centered Logo (200-240px wide, subtle 5px/7s float) */}
@@ -227,7 +227,7 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
 
           {/* 6. Compact Centered Desktop-Only QR Card (24px below buttons, max-w 640px) */}
           <Reveal delayMs={325} className="mt-6 hidden lg:block">
-            <div className="viara-card mx-auto inline-flex max-w-[640px] items-center gap-6 p-5 text-start">
+            <div className="viaara-card mx-auto inline-flex max-w-[640px] items-center gap-6 p-5 text-start">
               <div className="flex items-start gap-4 shrink-0">
                 <div className="flex flex-col items-center gap-1.5">
                   <QrCodeSvg
@@ -278,7 +278,7 @@ export const GetAppSection: React.FC<GetAppSectionProps> = () => {
               return (
                 <div
                   key={item.label}
-                  className="viara-card viara-card-interactive inline-flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2.5 min-h-[48px] text-start"
+                  className="viaara-card viaara-card-interactive inline-flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2.5 min-h-[48px] text-start"
                 >
                   <span className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-[var(--accent-soft)] text-primary">
                     <Icon className="size-4 stroke-[1.75]" />

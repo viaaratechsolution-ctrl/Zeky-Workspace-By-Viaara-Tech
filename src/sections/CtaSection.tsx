@@ -30,11 +30,11 @@ export const CtaSection: React.FC<CtaSectionProps> = ({ industryName, altSurface
     industryName
       ? pick(
           `مرحباً فيارا تك، أرغب في حجز عرض تجريبي لقطاع: ${industryName}`,
-          `Hi Viara Tech, I would like to book a live demo for: ${industryName}`
+          `Hi Viaara Tech, I would like to book a live demo for: ${industryName}`
         )
       : pick(
           'مرحباً فيارا تك، أرغب في حجز عرض تجريبي لتطبيق إدارة فرق العمل',
-          'Hi Viara Tech, I would like to book a workspace app demo'
+          'Hi Viaara Tech, I would like to book a workspace app demo'
         )
   );
 
@@ -48,9 +48,9 @@ export const CtaSection: React.FC<CtaSectionProps> = ({ industryName, altSurface
         altSurface ? 'section-surface-alt' : ''
       }`}
     >
-      <div className="viara-container viara-section text-start">
+      <div className="viaara-container viaara-section text-start">
         <Reveal>
-          <div className="viara-card relative overflow-hidden p-8 md:p-14">
+          <div className="viaara-card relative overflow-hidden p-8 md:p-14">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -start-32 -top-32 size-96 rounded-full blur-3xl"

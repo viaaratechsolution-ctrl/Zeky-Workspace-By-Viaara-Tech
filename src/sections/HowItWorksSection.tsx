@@ -74,7 +74,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ altSurface
         altSurface ? 'section-surface-alt' : ''
       }`}
     >
-      <div className="viara-container viara-section">
+      <div className="viaara-container viaara-section">
         <Reveal className="max-w-2xl mx-auto text-center">
           <p className={`text-[13px] font-semibold text-primary ${labelStyle}`}>
             {pick('كيف يعمل التطبيق', 'How It Works')}
@@ -134,7 +134,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ altSurface
 
           {steps.map((step, idx) => (
             <Reveal key={step.num} variant="card" delayMs={idx * 75} className="relative z-10 h-full">
-              <li className="viara-card viara-card-interactive h-full flex flex-col p-6 sm:p-8 list-none">
+              <li className="viaara-card viaara-card-interactive h-full flex flex-col p-6 sm:p-8 list-none">
                 <span className="text-[40px] leading-none font-bold text-primary tabular-nums">
                   {step.num}
                 </span>

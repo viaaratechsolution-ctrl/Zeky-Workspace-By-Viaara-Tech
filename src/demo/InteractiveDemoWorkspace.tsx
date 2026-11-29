@@ -472,7 +472,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
     <MotionConfig reducedMotion="user">
       {/* Guided "Try it yourself" Bar with 3 Numbered Steps */}
       <div
-        className="hero-enter viara-card mx-auto mt-8 max-w-4xl px-4 py-3.5 sm:px-5"
+        className="hero-enter viaara-card mx-auto mt-8 max-w-4xl px-4 py-3.5 sm:px-5"
         style={{ animationDelay: '180ms' }}
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -686,7 +686,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
             </DeviceFrame>
 
             {/* Caption under Phone showing Active Tab Name & Description */}
-            <div className="viara-card w-full max-w-[368px] px-4 py-3.5 text-center">
+            <div className="viaara-card w-full max-w-[368px] px-4 py-3.5 text-center">
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"

@@ -9,7 +9,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-const STORAGE_KEY = 'viara-theme';
+const STORAGE_KEY = 'viaara-theme';
 
 function getInitialTheme(): ThemeMode {
   if (typeof document !== 'undefined') {
