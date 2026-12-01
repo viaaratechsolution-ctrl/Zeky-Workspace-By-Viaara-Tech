@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Mail, MessageCircle, Phone } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
 import { useLanguage } from '../i18n/LanguageContext';
+import { formatTemplate } from '../i18n/loadLocale';
 import { useMotionProfile } from '../utils/motion';
 
 interface CtaSectionProps {
@@ -11,7 +12,7 @@ interface CtaSectionProps {
 
 export const CtaSection: React.FC<CtaSectionProps> = React.memo(
   ({ industryName, altSurface = false }) => {
-    const { lang, isRtl, pick } = useLanguage();
+    const { lang, isRtl, t } = useLanguage();
     const { isLiteMode } = useMotionProfile();
     const DirectionalArrow = isRtl ? ArrowLeft : ArrowRight;
     const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
@@ -30,21 +31,21 @@ export const CtaSection: React.FC<CtaSectionProps> = React.memo(
       return () => observer.disconnect();
     }, [isLiteMode]);
 
+    const cta = t.cta;
+
     const whatsappText = useMemo(
       () =>
         encodeURIComponent(
           industryName
-            ? pick(
-                `مرحباً فيارا تك، أرغب في حجز عرض تجريبي لقطاع: ${industryName}`,
-                `Hi Viaara Tech, I would like to book a live demo for: ${industryName}`
-              )
-            : pick(
-                'مرحباً فيارا تك، أرغب في حجز عرض تجريبي لتطبيق إدارة فرق العمل',
-                'Hi Viaara Tech, I would like to book a workspace app demo'
-              )
+            ? formatTemplate(cta.whatsappIndustryMsgTemplate, { industry: industryName })
+            : cta.whatsappDefaultMsg
         ),
-      [industryName, pick]
+      [industryName, cta.whatsappIndustryMsgTemplate, cta.whatsappDefaultMsg]
     );
+
+    const highlightText = industryName
+      ? formatTemplate(cta.titleWithIndustryTemplate, { industry: industryName })
+      : cta.titleAllBranches;
 
     return (
       <section
@@ -82,24 +83,17 @@ export const CtaSection: React.FC<CtaSectionProps> = React.memo(
               <div className="relative grid gap-10 lg:grid-cols-[1.45fr_1fr] lg:items-end">
                 <div>
                   <p className={`text-[13px] font-semibold text-primary ${labelStyle}`}>
-                    {pick('ابدأ الآن', 'Get Started')}
+                    {cta.kicker}
                   </p>
                   <h2
                     id="contact-heading"
                     className="mt-3 text-balance text-[length:var(--text-section)] font-bold leading-[1.2] text-foreground"
                   >
-                    {pick('جاهز لتوحيد تشغيل فرقك', 'Ready to unify your team operations')}{' '}
-                    <span className="text-gradient-industry">
-                      {industryName
-                        ? pick(`في قطاع ${industryName}؟`, `across ${industryName}?`)
-                        : pick('عبر جميع فروعك؟', 'across every branch?')}
-                    </span>
+                    {cta.titlePrefix}{' '}
+                    <span className="text-gradient-industry">{highlightText}</span>
                   </h2>
                   <p className="mt-4 max-w-[65ch] text-[16px] sm:text-[17px] text-muted-foreground">
-                    {pick(
-                      'نجهز لك مساحة عمل مخصصة بمسميات فروعك وفرقك ومؤشرات الأداء الخاصة بنشاطك مع تدريب كامل للفريق خلال أيام.',
-                      'We tailor a dedicated workspace with your branches, workflows, and team KPIs—ready to launch across your branches within days.'
-                    )}
+                    {cta.subtitle}
                   </p>
 
                   <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -117,12 +111,12 @@ export const CtaSection: React.FC<CtaSectionProps> = React.memo(
                         className="btn-primary relative z-10"
                       >
                         <MessageCircle className="size-4.5" />
-                        <span>{pick('تواصل عبر واتساب', 'Contact via WhatsApp')}</span>
+                        <span>{cta.whatsappBtn}</span>
                       </a>
                     </div>
 
                     <a href="mailto:info@viaara-tech.com" className="btn-secondary">
-                      <span>{pick('احجز عرضاً مخصصاً', 'Book a Custom Demo')}</span>
+                      <span>{cta.bookBtn}</span>
                       <DirectionalArrow className="size-4" />
                     </a>
                   </div>

@@ -254,12 +254,16 @@
     color: var(--selection-fg);
   }
 
-  html[lang="en"] {
+  html[lang="en"],
+  html[lang="fr"],
+  html[lang="es"] {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
-  html[lang="en"] body {
+  html[lang="en"] body,
+  html[lang="fr"] body,
+  html[lang="es"] body {
     line-height: 1.6;
   }
 
@@ -1245,6 +1249,10 @@ html[data-lite="true"] .reveal-card[data-visible="true"] {
   transform: translateY(0);
 }
 
+html[data-lite="true"] body,
+html[data-lite="true"] header,
+html[data-lite="true"] footer,
+html[data-lite="true"] section,
 html[data-lite="true"] .viaara-card,
 html[data-lite="true"] .btn-primary,
 html[data-lite="true"] .btn-secondary,
@@ -1337,7 +1345,9 @@ html[data-lite="true"] .store-btn::after {
 }
 
 .demo-phone[dir="ltr"],
-html[lang="en"] .demo-phone {
+html[lang="en"] .demo-phone,
+html[lang="fr"] .demo-phone,
+html[lang="es"] .demo-phone {
   --demo-font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.45;
 }

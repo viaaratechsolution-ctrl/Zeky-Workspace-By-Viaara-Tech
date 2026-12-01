@@ -1,74 +1,16 @@
-import { Language } from '../i18n/translations';
-
-const AR_WEEKDAYS = [
-  'الأحد',
-  'الإثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة',
-  'السبت',
-];
-
-const EN_WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const EN_WEEKDAYS_FULL = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
-
-const AR_MONTHS = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
-
-const EN_MONTHS_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-const EN_MONTHS_FULL = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+import { Language, getIntlLocale } from '../i18n/types';
 
 export function addDays(base: Date, offsetDays: number): Date {
-  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offsetDays);
-  return d;
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offsetDays);
+}
+
+function capitalize(str: string): string {
+  if (!str) return str;
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+export function formatNumberLocale(value: number, lang: Language): string {
+  return new Intl.NumberFormat(getIntlLocale(lang)).format(value);
 }
 
 export function formatRelativeDue(
@@ -77,20 +19,31 @@ export function formatRelativeDue(
   baseDate: Date = new Date()
 ): { short: string; full: string; dayNumber: number; isToday: boolean; isOverdue: boolean } {
   const target = addDays(baseDate, offsetDays);
-  const weekdayIdx = target.getDay();
+  const locale = getIntlLocale(lang);
   const day = target.getDate();
-  const monthIdx = target.getMonth();
-  const year = target.getFullYear();
+
+  const weekdayShort = capitalize(
+    new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(target)
+  );
+  const weekdayLong = capitalize(
+    new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(target)
+  );
+  const dateLong = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(target);
+  const dateShort = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+  }).format(target);
 
   if (lang === 'ar') {
-    const weekday = AR_WEEKDAYS[weekdayIdx];
-    const month = AR_MONTHS[monthIdx];
-    const dateStr = `${weekday} ${day} ${month}`;
-
+    const abs = Math.abs(offsetDays);
     if (offsetDays === 0) {
       return {
-        short: `اليوم · ${weekday}`,
-        full: `اليوم · ${dateStr} ${year}`,
+        short: `اليوم · ${weekdayLong}`,
+        full: `اليوم · ${weekdayLong} ${dateLong}`,
         dayNumber: day,
         isToday: true,
         isOverdue: false,
@@ -98,8 +51,8 @@ export function formatRelativeDue(
     }
     if (offsetDays === 1) {
       return {
-        short: `غداً · ${weekday}`,
-        full: `غداً · ${dateStr} ${year}`,
+        short: `غداً · ${weekdayLong}`,
+        full: `غداً · ${weekdayLong} ${dateLong}`,
         dayNumber: day,
         isToday: false,
         isOverdue: false,
@@ -107,40 +60,130 @@ export function formatRelativeDue(
     }
     if (offsetDays === -1) {
       return {
-        short: `أمس · متأخر يوم`,
-        full: `أمس · ${dateStr} (متأخر يوم)`,
+        short: 'أمس · متأخر يوم',
+        full: `أمس · ${weekdayLong} ${dateShort} (متأخر يوم)`,
         dayNumber: day,
         isToday: false,
         isOverdue: true,
       };
     }
     if (offsetDays < -1) {
-      const abs = Math.abs(offsetDays);
       return {
         short: `متأخر ${abs} أيام`,
-        full: `${dateStr} (متأخر ${abs} أيام)`,
+        full: `${weekdayLong} ${dateShort} (متأخر ${abs} أيام)`,
         dayNumber: day,
         isToday: false,
         isOverdue: true,
       };
     }
     return {
-      short: `بعد ${offsetDays} أيام · ${weekday}`,
-      full: `بعد ${offsetDays} أيام · ${dateStr} ${year}`,
+      short: `بعد ${offsetDays} أيام · ${weekdayLong}`,
+      full: `بعد ${offsetDays} أيام · ${weekdayLong} ${dateLong}`,
       dayNumber: day,
       isToday: false,
       isOverdue: false,
     };
   }
 
-  const weekdayShort = EN_WEEKDAYS_SHORT[weekdayIdx];
-  const weekdayFull = EN_WEEKDAYS_FULL[weekdayIdx];
-  const monthShort = EN_MONTHS_SHORT[monthIdx];
+  if (lang === 'fr') {
+    const abs = Math.abs(offsetDays);
+    if (offsetDays === 0) {
+      return {
+        short: `Auj. · ${weekdayShort}`,
+        full: `Aujourd'hui · ${weekdayLong} ${dateLong}`,
+        dayNumber: day,
+        isToday: true,
+        isOverdue: false,
+      };
+    }
+    if (offsetDays === 1) {
+      return {
+        short: `Demain · ${weekdayShort}`,
+        full: `Demain · ${weekdayLong} ${dateLong}`,
+        dayNumber: day,
+        isToday: false,
+        isOverdue: false,
+      };
+    }
+    if (offsetDays === -1) {
+      return {
+        short: 'Hier · 1 j retard',
+        full: `Hier · ${weekdayShort} ${dateShort} (1 jour de retard)`,
+        dayNumber: day,
+        isToday: false,
+        isOverdue: true,
+      };
+    }
+    if (offsetDays < -1) {
+      return {
+        short: `${abs} j retard`,
+        full: `${weekdayShort} ${dateShort} (${abs} jours de retard)`,
+        dayNumber: day,
+        isToday: false,
+        isOverdue: true,
+      };
+    }
+    return {
+      short: `Dans ${offsetDays} j · ${weekdayShort}`,
+      full: `Dans ${offsetDays} jours · ${weekdayLong} ${dateLong}`,
+      dayNumber: day,
+      isToday: false,
+      isOverdue: false,
+    };
+  }
 
+  if (lang === 'es') {
+    const abs = Math.abs(offsetDays);
+    if (offsetDays === 0) {
+      return {
+        short: `Hoy · ${weekdayShort}`,
+        full: `Hoy · ${weekdayLong}, ${dateLong}`,
+        dayNumber: day,
+        isToday: true,
+        isOverdue: false,
+      };
+    }
+    if (offsetDays === 1) {
+      return {
+        short: `Mañana · ${weekdayShort}`,
+        full: `Mañana · ${weekdayLong}, ${dateLong}`,
+        dayNumber: day,
+        isToday: false,
+        isOverdue: false,
+      };
+    }
+    if (offsetDays === -1) {
+      return {
+        short: 'Ayer · 1 d atraso',
+        full: `Ayer · ${weekdayShort}, ${dateShort} (1 día de atraso)`,
+        dayNumber: day,
+        isToday: false,
+        isOverdue: true,
+      };
+    }
+    if (offsetDays < -1) {
+      return {
+        short: `${abs} d atraso`,
+        full: `${weekdayShort}, ${dateShort} (${abs} días de atraso)`,
+        dayNumber: day,
+        isToday: false,
+        isOverdue: true,
+      };
+    }
+    return {
+      short: `En ${offsetDays} d · ${weekdayShort}`,
+      full: `En ${offsetDays} días · ${weekdayLong}, ${dateLong}`,
+      dayNumber: day,
+      isToday: false,
+      isOverdue: false,
+    };
+  }
+
+  // English default
   if (offsetDays === 0) {
     return {
       short: `Today · ${weekdayShort}`,
-      full: `Today · ${weekdayFull}, ${day} ${monthShort} ${year}`,
+      full: `Today · ${weekdayLong}, ${dateLong}`,
       dayNumber: day,
       isToday: true,
       isOverdue: false,
@@ -149,7 +192,7 @@ export function formatRelativeDue(
   if (offsetDays === 1) {
     return {
       short: `Tomorrow · ${weekdayShort}`,
-      full: `Tomorrow · ${weekdayFull}, ${day} ${monthShort} ${year}`,
+      full: `Tomorrow · ${weekdayLong}, ${dateLong}`,
       dayNumber: day,
       isToday: false,
       isOverdue: false,
@@ -157,8 +200,8 @@ export function formatRelativeDue(
   }
   if (offsetDays === -1) {
     return {
-      short: `Yesterday · 1d overdue`,
-      full: `Yesterday · ${weekdayShort}, ${day} ${monthShort} (1 day overdue)`,
+      short: 'Yesterday · 1d overdue',
+      full: `Yesterday · ${weekdayShort}, ${dateShort} (1 day overdue)`,
       dayNumber: day,
       isToday: false,
       isOverdue: true,
@@ -168,7 +211,7 @@ export function formatRelativeDue(
     const abs = Math.abs(offsetDays);
     return {
       short: `${abs}d overdue`,
-      full: `${weekdayShort}, ${day} ${monthShort} (${abs} days overdue)`,
+      full: `${weekdayShort}, ${dateShort} (${abs} days overdue)`,
       dayNumber: day,
       isToday: false,
       isOverdue: true,
@@ -176,7 +219,7 @@ export function formatRelativeDue(
   }
   return {
     short: `In ${offsetDays} days · ${weekdayShort}`,
-    full: `In ${offsetDays} days · ${weekdayFull}, ${day} ${monthShort} ${year}`,
+    full: `In ${offsetDays} days · ${weekdayLong}, ${dateLong}`,
     dayNumber: day,
     isToday: false,
     isOverdue: false,
@@ -189,14 +232,11 @@ export function formatAbsoluteCalendarDate(
   baseDate: Date = new Date()
 ): string {
   const target = addDays(baseDate, offsetDays);
-  const day = target.getDate();
-  const monthIdx = target.getMonth();
-  const year = target.getFullYear();
-
-  if (lang === 'ar') {
-    return `${day} ${AR_MONTHS[monthIdx]} ${year}`;
-  }
-  return `${day} ${EN_MONTHS_SHORT[monthIdx]} ${year}`;
+  return new Intl.DateTimeFormat(getIntlLocale(lang), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(target);
 }
 
 export function getCalendarMonthGrid(
@@ -207,6 +247,7 @@ export function getCalendarMonthGrid(
   weekdayHeaders: string[];
   cells: Array<{ day: number | null; isToday: boolean; offsetFromToday: number | null }>;
 } {
+  const locale = getIntlLocale(lang);
   const year = baseDate.getFullYear();
   const month = baseDate.getMonth();
   const todayDate = baseDate.getDate();
@@ -214,15 +255,18 @@ export function getCalendarMonthGrid(
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const monthTitle =
-    lang === 'ar'
-      ? `${AR_MONTHS[month]} ${year}`
-      : `${EN_MONTHS_FULL[month]} ${year}`;
+  const monthTitle = capitalize(
+    new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
+      new Date(year, month, 1)
+    )
+  );
 
-  const weekdayHeaders =
-    lang === 'ar'
-      ? ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
-      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // Build Sun..Sat headers matching grid cell offsets via Intl.DateTimeFormat
+  // Reference Sunday: 2024-01-07
+  const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  const weekdayHeaders = Array.from({ length: 7 }, (_, i) =>
+    capitalize(weekdayFmt.format(new Date(2024, 0, 7 + i)).replace(/\.$/, ''))
+  );
 
   const cells: Array<{ day: number | null; isToday: boolean; offsetFromToday: number | null }> = [];
   for (let i = 0; i < firstDay; i++) {
@@ -243,12 +287,11 @@ export function getCalendarMonthGrid(
 }
 
 export function formatCurrentClockTime(lang: Language): string {
-  const now = new Date();
-  const hours = now.getHours();
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  const h12 = hours % 12 || 12;
-  if (lang === 'ar') {
-    return `${h12}:${minutes} ${hours >= 12 ? 'م' : 'ص'}`;
-  }
-  return `${h12}:${minutes} ${hours >= 12 ? 'PM' : 'AM'}`;
+  const locale = getIntlLocale(lang);
+  const use12h = lang === 'ar' || lang === 'en';
+  return new Intl.DateTimeFormat(locale, {
+    hour: use12h ? 'numeric' : '2-digit',
+    minute: '2-digit',
+    hour12: use12h,
+  }).format(new Date());
 }

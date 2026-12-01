@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { formatAbsoluteCalendarDate } from '../../utils/dates';
+import { formatAbsoluteCalendarDate, formatNumberLocale } from '../../utils/dates';
 import {
   IndustryConfig,
   IndustryTeamMember,
@@ -53,7 +53,9 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
   onDeleteTask,
   onGoToExecution,
 }) => {
-  const { lang, isRtl, pick } = useLanguage();
+  const { lang, isRtl, t, pickText } = useLanguage();
+  const td = t.demo.taskDetails;
+  const pr = t.demo.priority;
   const [commentText, setCommentText] = useState('');
 
   const assigner = teamMap[task.assignedById] || industry.team[0];
@@ -62,18 +64,16 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
   const DirChevron = isRtl ? ChevronLeft : ChevronRight;
 
   const categoryDef = industry.categories.find((c) => c.id === task.categoryId);
-  const categoryLabel = categoryDef
-    ? pick(categoryDef.label.ar, categoryDef.label.en)
-    : task.categoryId;
+  const categoryLabel = categoryDef ? pickText(categoryDef.label) : task.categoryId;
 
   const isCompleted = task.status === 'completed';
   const isInProgress = task.status === 'in-progress';
   const progressMilestones = [
-    { label: pick('البداية', 'Start'), pct: 0 },
-    { label: '25%', pct: 25 },
-    { label: '50%', pct: 50 },
-    { label: '75%', pct: 75 },
-    { label: pick('مكتمل', 'Done'), pct: 100 },
+    { label: td.milestoneStart, pct: 0 },
+    { label: `${formatNumberLocale(25, lang)}%`, pct: 25 },
+    { label: `${formatNumberLocale(50, lang)}%`, pct: 50 },
+    { label: `${formatNumberLocale(75, lang)}%`, pct: 75 },
+    { label: td.milestoneDone, pct: 100 },
   ];
 
   const handleSubmitComment = (e: React.FormEvent) => {
@@ -89,7 +89,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
       {member.avatar ? (
         <img
           src={member.avatar}
-          alt={pick(member.name.ar, member.name.en)}
+          alt={pickText(member.name)}
           width={44}
           height={44}
           loading="lazy"
@@ -124,14 +124,14 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
             }`}
           >
             {task.priority === 'high'
-              ? pick('عاجل', 'High')
+              ? pr.high
               : task.priority === 'medium'
-                ? pick('متوسط', 'Medium')
-                : pick('عادي', 'Low')}
+                ? pr.medium
+                : pr.low}
           </span>
 
           <h4 className="text-[17px] font-extrabold text-slate-900 leading-snug">
-            {pick(task.title.ar, task.title.en)}
+            {pickText(task.title)}
           </h4>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -139,7 +139,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
               <span>{categoryLabel}</span>
             </span>
             <span className="text-[12px] text-slate-500">
-              {pick(task.locationLabel.ar, task.locationLabel.en)} · {task.unitOrItemCode}
+              {pickText(task.locationLabel)} · {task.unitOrItemCode}
             </span>
           </div>
         </section>
@@ -149,17 +149,17 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
           <div className="bg-[var(--phone-accent-soft)] px-3.5 py-2.5 border-b border-[var(--phone-accent-border)] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="size-9 rounded-xl bg-[var(--phone-accent)] text-white flex items-center justify-center font-extrabold text-[13px] shrink-0">
-                {pick(industry.workspace.name.ar, industry.workspace.name.en).slice(0, 2)}
+                {pickText(industry.workspace.name).slice(0, 2)}
               </span>
               <div className="min-w-0">
                 <span className="block text-[12px] font-semibold text-[var(--phone-accent)]">
-                  {pick('مساحة العمل', 'Workspace')}
+                  {td.workspaceLabel}
                 </span>
                 <p className="text-[14px] font-bold text-slate-900 leading-tight truncate">
-                  {pick(industry.workspace.name.ar, industry.workspace.name.en)}
+                  {pickText(industry.workspace.name)}
                 </p>
                 <span className="block text-[12px] text-slate-500 truncate">
-                  {pick(industry.workspace.subtitle.ar, industry.workspace.subtitle.en)}
+                  {pickText(industry.workspace.subtitle)}
                 </span>
               </div>
             </div>
@@ -168,19 +168,19 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
 
           <div className="p-3.5 space-y-3">
             <span className="block text-[12px] font-semibold text-slate-500">
-              {pick('التكليف', 'Assignment')}
+              {td.assignment}
             </span>
             <div className="flex items-center justify-between gap-2">
               <div className="flex-1 min-w-0 flex flex-col items-center text-center">
                 {renderMemberAvatar(assigner)}
                 <span className="mt-1.5 text-[12px] text-slate-500">
-                  {pick('مُسنَدة من', 'Assigned by')}
+                  {td.assignedBy}
                 </span>
                 <span className="text-[13px] font-bold text-slate-900 mt-0.5 whitespace-nowrap truncate max-w-full">
-                  {pick(assigner.name.ar, assigner.name.en)}
+                  {pickText(assigner.name)}
                 </span>
                 <span className="mt-1 rounded-md px-2 py-0.5 text-[12px] font-semibold bg-slate-100 text-slate-700 whitespace-nowrap truncate max-w-full">
-                  {pick(assigner.role.ar, assigner.role.en)}
+                  {pickText(assigner.role)}
                 </span>
               </div>
 
@@ -189,13 +189,13 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
               <div className="flex-1 min-w-0 flex flex-col items-center text-center">
                 {renderMemberAvatar(assignee)}
                 <span className="mt-1.5 text-[12px] text-[var(--phone-accent)] font-semibold">
-                  {pick('مُسنَدة إلى', 'Assigned to')}
+                  {td.assignedTo}
                 </span>
                 <span className="text-[13px] font-bold text-slate-900 mt-0.5 whitespace-nowrap truncate max-w-full">
-                  {pick(assignee.name.ar, assignee.name.en)}
+                  {pickText(assignee.name)}
                 </span>
                 <span className="mt-1 rounded-md px-2 py-0.5 text-[12px] font-semibold bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] whitespace-nowrap truncate max-w-full">
-                  {pick(assignee.role.ar, assignee.role.en)}
+                  {pickText(assignee.role)}
                 </span>
               </div>
             </div>
@@ -210,7 +210,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
                 <Check className="size-4.5" />
               </span>
               <span className="text-[12px] font-semibold text-slate-800">
-                {pick('للتنفيذ', 'To do')}
+                {td.stageTodo}
               </span>
             </div>
 
@@ -229,7 +229,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
                   isInProgress ? 'text-amber-700' : 'text-slate-500'
                 }`}
               >
-                {pick('جاري التنفيذ', 'In progress')}
+                {td.stageInProgress}
               </span>
             </div>
 
@@ -248,7 +248,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
                   isCompleted ? 'text-[var(--phone-accent)]' : 'text-slate-500'
                 }`}
               >
-                {pick('مكتمل', 'Done')}
+                {td.stageDone}
               </span>
             </div>
           </div>
@@ -257,7 +257,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
                 <TrendingUp className="size-4 text-[var(--phone-accent)]" />
-                {pick('التقدم', 'Progress')}
+                {td.progress}
               </span>
               <span className="text-[13px] font-extrabold tabular-nums text-[var(--phone-accent)]">
                 <AnimatedNumber value={task.progress} suffix="%" durationMs={320} />
@@ -274,7 +274,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
               {progressMilestones.map((m) => {
                 const reached = task.progress >= m.pct;
                 return (
-                  <div key={m.label} className="relative z-10 flex flex-col items-center gap-1">
+                  <div key={m.pct} className="relative z-10 flex flex-col items-center gap-1">
                     <span
                       className={`size-5 rounded-full flex items-center justify-center transition-colors duration-200 ${
                         reached ? 'bg-[var(--phone-accent)] text-white' : 'bg-slate-200'
@@ -294,7 +294,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
         <section className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] px-3.5 py-3 flex items-center justify-between text-[13px] shadow-2xs">
           <span className="flex items-center gap-2 text-slate-500">
             <Clock className="size-4" />
-            {pick('تاريخ الإنشاء', 'Created')}
+            {td.created}
           </span>
           <span className="font-bold text-slate-900 tabular-nums">
             {formatAbsoluteCalendarDate(task.createdOffsetDays, lang)}
@@ -305,10 +305,11 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
         <section className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <h5 className="text-[13px] font-bold text-slate-900">
-              {pick('خطوات التنفيذ', 'Checklist Steps')}
+              {td.checklistSteps}
             </h5>
             <span className="text-[12px] font-bold tabular-nums text-[var(--phone-accent)]">
-              {task.steps.filter((s) => s.done).length}/{task.steps.length}
+              {formatNumberLocale(task.steps.filter((s) => s.done).length, lang)}/
+              {formatNumberLocale(task.steps.length, lang)}
             </span>
           </div>
 
@@ -330,7 +331,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
                     step.done ? 'line-through text-slate-400' : 'text-slate-800 font-semibold'
                   }`}
                 >
-                  {pick(step.label.ar, step.label.en)}
+                  {pickText(step.label)}
                 </span>
               </button>
             ))}
@@ -342,7 +343,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
               <Paperclip className="size-4" />
-              {pick('المرفقات', 'Attachments')}
+              {td.attachments}
             </span>
             <button
               type="button"
@@ -350,14 +351,14 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
               className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[var(--phone-accent)] text-white px-3 py-1.5 text-[12px] font-bold cursor-pointer"
             >
               <UploadCloud className="size-3.5" />
-              <span>{pick('رفع', 'Upload')}</span>
+              <span>{td.upload}</span>
             </button>
           </div>
 
           {!task.attachments || task.attachments.length === 0 ? (
             <div className="py-3 flex flex-col items-center gap-1 text-slate-400">
               <UploadCloud className="size-6 opacity-70" />
-              <span className="text-[12px]">{pick('لا توجد مرفقات حتى الآن', 'No attachments yet')}</span>
+              <span className="text-[12px]">{td.noAttachments}</span>
             </div>
           ) : (
             <ul className="space-y-1.5">
@@ -381,22 +382,22 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
         <section className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <span className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
             <MessageSquare className="size-4 text-[var(--phone-accent)]" />
-            {pick('التعليقات', 'Comments')}
+            {td.comments}
           </span>
 
           {task.notes.length === 0 ? (
             <p className="text-[12px] text-slate-500 text-center py-2">
-              {pick('لا توجد تعليقات حتى الآن', 'No comments yet')}
+              {td.noComments}
             </p>
           ) : (
             <div className="space-y-2">
               {task.notes.map((c) => (
                 <div key={c.id} className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
                   <div className="flex items-center justify-between text-[12px]">
-                    <span className="font-bold text-slate-900">{pick(c.author.ar, c.author.en)}</span>
-                    <span className="text-slate-500">{pick(c.time.ar, c.time.en)}</span>
+                    <span className="font-bold text-slate-900">{pickText(c.author)}</span>
+                    <span className="text-slate-500">{pickText(c.time)}</span>
                   </div>
-                  <p className="text-[12px] text-slate-700">{pick(c.text.ar, c.text.en)}</p>
+                  <p className="text-[12px] text-slate-700">{pickText(c.text)}</p>
                 </div>
               ))}
             </div>
@@ -407,12 +408,12 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
               type="text"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder={pick('أضف تعليقاً...', 'Add a comment...')}
+              placeholder={td.addCommentPlaceholder}
               className="flex-1 min-w-0 min-h-[40px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-[var(--phone-accent)] focus:outline-none"
             />
             <button
               type="submit"
-              aria-label={pick('إرسال التعليق', 'Send comment')}
+              aria-label={td.sendCommentAria}
               className="size-10 rounded-xl bg-[var(--phone-accent)] text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Send className={`size-4 ${isRtl ? '-scale-x-100' : ''}`} />
@@ -424,7 +425,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
         <section className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] px-3.5 py-3 flex items-center justify-between gap-2 shadow-2xs">
           <span className="flex items-center gap-2 text-[12px] font-semibold text-slate-900">
             <Bell className="size-4 text-[var(--phone-accent)]" />
-            {pick('جدولة التذكير', 'Reminder Schedule')}
+            {td.reminderSchedule}
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -436,7 +437,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
                   : 'bg-slate-50 border-slate-200 text-slate-400'
               }`}
             >
-              {pick('1 تذكير', '1 reminder')}
+              {td.oneReminder}
             </button>
             <button
               type="button"
@@ -447,7 +448,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
                   : 'bg-slate-50 border-slate-200 text-slate-400'
               }`}
             >
-              {pick('1 تنبيه', '1 alarm')}
+              {td.oneAlarm}
             </button>
           </div>
         </section>
@@ -458,7 +459,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
         <button
           type="button"
           onClick={() => onDeleteTask(task.id)}
-          aria-label={pick('حذف المهمة', 'Delete task')}
+          aria-label={td.deleteTaskAria}
           className="size-11 rounded-xl bg-[var(--phone-urgent-bg)] border border-[var(--phone-urgent-border)] text-[var(--phone-urgent-text)] flex items-center justify-center shrink-0 cursor-pointer"
         >
           <Trash2 className="size-4.5" />
@@ -470,7 +471,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
           className="min-h-[44px] rounded-xl bg-[var(--phone-warn-bg)] border border-[var(--phone-warn-border)] text-[var(--phone-warn-text)] px-3.5 text-[13px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <Play className="size-3.5 fill-current" />
-          <span>{pick('ابدأ', 'Start')}</span>
+          <span>{td.start}</span>
         </button>
 
         <button
@@ -478,9 +479,7 @@ export const TaskDetailScreen: React.FC<TaskDetailScreenProps> = React.memo(({
           onClick={() => onCompleteTask(task.id)}
           className="flex-1 min-h-[44px] rounded-xl bg-[var(--phone-accent)] text-white px-4 text-[13px] font-bold transition hover:opacity-95 cursor-pointer"
         >
-          {isCompleted
-            ? pick('✓ مكتملة', '✓ Completed')
-            : pick('إتمام المهمة', 'Complete Task')}
+          {isCompleted ? td.completedCheck : td.completeTask}
         </button>
       </div>
     </div>

@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatTemplate } from '../../i18n/loadLocale';
+import { formatNumberLocale } from '../../utils/dates';
 import { useMotionProfile } from '../../utils/motion';
 import {
   IndustryConfig,
@@ -55,7 +57,8 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
   onBack,
   onShowToast,
 }) => {
-  const { isRtl, pick } = useLanguage();
+  const { lang, isRtl, t, pickText } = useLanguage();
+  const tc = t.demo.teamChat;
   const { isLiteMode, prefersReducedMotion } = useMotionProfile();
   const minimalMotion = isLiteMode || prefersReducedMotion;
   const [input, setInput] = useState('');
@@ -67,7 +70,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
 
   const threadRef = useRef<HTMLDivElement | null>(null);
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
-  const tasksMap = Object.fromEntries(tasks.map((t) => [t.id, t]));
+  const tasksMap = Object.fromEntries(tasks.map((taskItem) => [taskItem.id, taskItem]));
 
   // Auto-scroll chat thread inside phone container to latest message
   useEffect(() => {
@@ -103,9 +106,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
     const duration = `0:${String(Math.max(1, recordSeconds)).padStart(2, '0')}`;
     setIsRecording(false);
     setRecordSeconds(0);
-    onSendMessage(
-      pick(`🎤 رسالة صوتية (${duration})`, `🎤 Voice note (${duration})`)
-    );
+    onSendMessage(formatTemplate(tc.voiceNoteTemplate, { duration }));
   };
 
   // Channel Info Subview
@@ -116,12 +117,12 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
           <button
             type="button"
             onClick={() => setShowInfoView(false)}
-            aria-label={pick('رجوع', 'Back')}
+            aria-label={tc.backAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 cursor-pointer"
           >
             <BackArrow className="size-5" />
           </button>
-          <span className="text-[15px] font-bold text-slate-900">{pick('المعلومات', 'Info')}</span>
+          <span className="text-[15px] font-bold text-slate-900">{tc.info}</span>
           <span className="size-10" aria-hidden="true" />
         </div>
 
@@ -133,37 +134,36 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
               </span>
               <div className="min-w-0">
                 <p className="text-[14px] font-bold text-slate-900 truncate">
-                  {pick(industry.workspace.name.ar, industry.workspace.name.en)} •{' '}
-                  {pick('القناة', 'Channel')}
+                  {pickText(industry.workspace.name)} • {tc.channelSuffix}
                 </p>
                 <p className="text-[12px] text-slate-500">
-                  {industry.team.length} {pick('أعضاء', 'members')}
+                  {formatNumberLocale(industry.team.length, lang)} {tc.membersCountSuffix}
                 </p>
               </div>
             </div>
             <span className="rounded-full bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] px-2.5 py-1 text-[12px] font-bold shrink-0">
-              {pick('مجموعة', 'Group')}
+              {tc.groupBadge}
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3 text-center">
               <span className="block text-[18px] font-extrabold text-slate-900 tabular-nums">
-                {tasks.length}
+                {formatNumberLocale(tasks.length, lang)}
               </span>
-              <span className="text-[12px] text-slate-500">{pick('المهام', 'Tasks')}</span>
+              <span className="text-[12px] text-slate-500">{tc.tasks}</span>
             </div>
             <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3 text-center">
               <span className="block text-[18px] font-extrabold text-slate-900 tabular-nums">
-                {industry.team.length}
+                {formatNumberLocale(industry.team.length, lang)}
               </span>
-              <span className="text-[12px] text-slate-500">{pick('الأعضاء', 'Members')}</span>
+              <span className="text-[12px] text-slate-500">{tc.members}</span>
             </div>
           </div>
 
           <div className="space-y-2">
             <p className="text-[13px] font-bold text-slate-700">
-              {pick('أعضاء المجموعة', 'Group Members')}
+              {tc.groupMembers}
             </p>
             {industry.team.map((m, idx) => (
               <div
@@ -174,7 +174,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                   {m.avatar ? (
                     <img
                       src={m.avatar}
-                      alt={pick(m.name.ar, m.name.en)}
+                      alt={pickText(m.name)}
                       width={36}
                       height={36}
                       loading="lazy"
@@ -188,14 +188,14 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                   )}
                   <div className="min-w-0">
                     <p className="text-[13px] font-bold text-slate-900 whitespace-nowrap truncate">
-                      {pick(m.name.ar, m.name.en)}
+                      {pickText(m.name)}
                     </p>
-                    <p className="text-[12px] text-slate-500 truncate">{pick(m.role.ar, m.role.en)}</p>
+                    <p className="text-[12px] text-slate-500 truncate">{pickText(m.role)}</p>
                   </div>
                 </div>
                 {idx === 0 && (
                   <span className="rounded-full bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] px-2.5 py-0.5 text-[12px] font-bold shrink-0">
-                    {pick('أنت', 'You')}
+                    {tc.you}
                   </span>
                 )}
               </div>
@@ -214,7 +214,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
           <button
             type="button"
             onClick={onBack}
-            aria-label={pick('رجوع', 'Back')}
+            aria-label={tc.backAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 cursor-pointer shrink-0"
           >
             <BackArrow className="size-5" />
@@ -226,11 +226,10 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
 
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-bold text-slate-900 leading-tight truncate">
-              {pick(industry.workspace.name.ar, industry.workspace.name.en)} •{' '}
-              {pick('القناة', 'Channel')}
+              {pickText(industry.workspace.name)} • {tc.channelSuffix}
             </p>
             <p className="text-[12px] text-slate-500 leading-tight">
-              {industry.team.length} {pick('أعضاء', 'members')}
+              {formatNumberLocale(industry.team.length, lang)} {tc.membersCountSuffix}
             </p>
           </div>
         </div>
@@ -238,7 +237,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
         <button
           type="button"
           onClick={() => setShowInfoView(true)}
-          aria-label={pick('معلومات القناة', 'Channel info')}
+          aria-label={tc.channelInfoAria}
           className="size-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
         >
           <MoreVertical className="size-4.5" />
@@ -254,17 +253,17 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
             </span>
             <div className="min-w-0">
               <span className="block text-[12px] font-bold text-slate-900 leading-tight">
-                {pick('محادثة آمنة', 'Secure chat')}
+                {tc.secureChatTitle}
               </span>
               <span className="block text-[12px] text-slate-600 leading-tight truncate">
-                {pick('محمية أثناء النقل والتخزين.', 'Protected in transit and storage.')}
+                {tc.secureChatDesc}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setShowSecureBanner(false)}
-            aria-label={pick('إخفاء', 'Hide')}
+            aria-label={tc.hideAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 cursor-pointer shrink-0"
           >
             <X className="size-4" />
@@ -293,10 +292,10 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                   >
                     <ClipboardList className="size-4 text-amber-600 shrink-0" />
                     <span className="font-semibold text-slate-700">
-                      {pick('تمت إضافة مهمة للفريق', 'Team task added')}
+                      {tc.teamTaskAdded}
                     </span>
                     <span className="rounded-full bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] px-2.5 py-0.5 text-[12px] font-bold">
-                      {pick('عرض', 'View')}
+                      {tc.view}
                     </span>
                   </button>
                 </div>
@@ -306,7 +305,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                 <div className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'} space-y-1`}>
                   {!isSelf && (
                     <span className="text-[12px] font-bold text-slate-700 px-1 whitespace-nowrap">
-                      {pick(sender.name.ar, sender.name.en)}
+                      {pickText(sender.name)}
                     </span>
                   )}
 
@@ -317,11 +316,11 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                         : 'bg-[var(--phone-surface)] border border-[var(--phone-border)] text-slate-800'
                     }`}
                   >
-                    <p>{pick(msg.text.ar, msg.text.en)}</p>
+                    <p>{pickText(msg.text)}</p>
                   </div>
 
                   <span className="text-[12px] text-slate-400 px-1">
-                    {pick(msg.time.ar, msg.time.en)}
+                    {pickText(msg.time)}
                   </span>
                 </div>
               )}
@@ -352,7 +351,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
         {isColleagueTyping && !minimalMotion && (
           <div className="flex items-start">
             <div
-              aria-label={pick('جاري الكتابة', 'Typing')}
+              aria-label={tc.typingAria}
               className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] px-3.5 py-2.5 inline-flex items-center gap-1.5 shadow-2xs"
             >
               <span className="size-1.5 rounded-full bg-slate-400 typing-dot-1" />
@@ -372,7 +371,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
           <button
             type="button"
             onClick={() => onSendMessage('👍')}
-            aria-label={pick('إيموجي', 'Emoji')}
+            aria-label={tc.emojiAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
           >
             <Smile className="size-4" />
@@ -380,17 +379,16 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
 
           {isRecording ? (
             <span className={`flex-1 min-w-0 text-[12px] font-bold text-rose-600 truncate ${minimalMotion ? '' : 'animate-pulse'}`}>
-              {pick(
-                `جاري التسجيل... 0:${String(recordSeconds).padStart(2, '0')}`,
-                `Recording... 0:${String(recordSeconds).padStart(2, '0')}`
-              )}
+              {formatTemplate(tc.recordingTemplate, {
+                seconds: String(recordSeconds).padStart(2, '0'),
+              })}
             </span>
           ) : (
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={pick('اكتب رسالة...', 'Type a message...')}
+              placeholder={tc.typeMessagePlaceholder}
               className="flex-1 min-w-0 bg-transparent text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
           )}
@@ -398,7 +396,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
           <button
             type="button"
             onClick={() => setShowSendSheet(true)}
-            aria-label={pick('كاميرا أو مرفق', 'Attach or quick action')}
+            aria-label={tc.attachAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer shrink-0"
           >
             <Paperclip className="size-4" />
@@ -409,11 +407,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
         <button
           type="button"
           onClick={handleToggleRecord}
-          aria-label={
-            isRecording
-              ? pick('إيقاف وإرسال التسجيل الصوتي', 'Stop and send voice note')
-              : pick('تسجيل رسالة صوتية', 'Record voice message')
-          }
+          aria-label={isRecording ? tc.stopRecordAria : tc.recordAria}
           className={`size-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition shadow-2xs ${
             isRecording
               ? 'bg-rose-600 text-white'
@@ -426,7 +420,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
         {/* Send Button — Always Visible */}
         <button
           type="submit"
-          aria-label={pick('إرسال', 'Send')}
+          aria-label={tc.sendAria}
           className="size-10 rounded-full bg-[var(--phone-accent)] text-white flex items-center justify-center shrink-0 cursor-pointer shadow-2xs"
         >
           <Send className={`size-4 ${isRtl ? '-scale-x-100' : ''}`} />
@@ -442,10 +436,10 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[15px] font-bold text-slate-900">
-                  {pick('إرسال أو إنشاء', 'Send or Create')}
+                  {tc.sendOrCreate}
                 </p>
                 <p className="text-[12px] text-slate-500">
-                  {pick('وسائط ومهام سريعة من نفس الشاشة', 'Media & quick tasks from same screen')}
+                  {tc.sendOrCreateSub}
                 </p>
               </div>
               <button
@@ -453,27 +447,27 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                 onClick={() => setShowSendSheet(false)}
                 className="min-h-[40px] rounded-full bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] px-3 py-1.5 text-[12px] font-bold cursor-pointer"
               >
-                {pick('إغلاق', 'Close')}
+                {tc.close}
               </button>
             </div>
 
             <div className="grid grid-cols-4 gap-2 text-center">
               {(
                 [
-                  { label: pick('معرض', 'Gallery'), icon: ImageIcon, cls: 'bg-indigo-50 text-indigo-600' },
-                  { label: pick('كاميرا', 'Camera'), icon: Camera, cls: 'bg-blue-50 text-blue-600' },
-                  { label: pick('فيديو', 'Video'), icon: Video, cls: 'bg-rose-50 text-rose-600' },
-                  { label: pick('ملف', 'File'), icon: FileText, cls: 'bg-[var(--phone-accent-soft)] text-[var(--phone-accent)]' },
+                  { id: 'gallery', label: tc.gallery, icon: ImageIcon, cls: 'bg-indigo-50 text-indigo-600' },
+                  { id: 'camera', label: tc.camera, icon: Camera, cls: 'bg-blue-50 text-blue-600' },
+                  { id: 'video', label: tc.video, icon: Video, cls: 'bg-rose-50 text-rose-600' },
+                  { id: 'file', label: tc.file, icon: FileText, cls: 'bg-[var(--phone-accent-soft)] text-[var(--phone-accent)]' },
                 ] as const
               ).map((m) => {
                 const MIcon = m.icon;
                 return (
                   <button
-                    key={m.label}
+                    key={m.id}
                     type="button"
                     onClick={() => {
                       setShowSendSheet(false);
-                      onShowToast(pick(`تم فتح: ${m.label}`, `Opened: ${m.label}`));
+                      onShowToast(formatTemplate(tc.openedMediaTemplate, { label: m.label }));
                     }}
                     className="rounded-2xl bg-slate-50 border border-slate-200 p-2.5 flex flex-col items-center gap-1.5 cursor-pointer"
                   >
@@ -488,7 +482,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
 
             <div className="space-y-2">
               <p className="text-[13px] font-bold text-slate-900">
-                {pick('إجراءات سريعة', 'Quick Actions')}
+                {tc.quickActions}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -500,7 +494,7 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                   className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] px-3 py-2 text-[12px] font-bold cursor-pointer"
                 >
                   <CheckCircle2 className="size-4" />
-                  <span>{pick('إضافة مهمة', 'Add Task')}</span>
+                  <span>{tc.addTask}</span>
                 </button>
 
                 <button
@@ -512,19 +506,19 @@ export const TeamChatScreen: React.FC<TeamChatScreenProps> = React.memo(({
                   className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] px-3 py-2 text-[12px] font-bold cursor-pointer"
                 >
                   <CalendarPlus className="size-4" />
-                  <span>{pick('إضافة موعد', 'Add Appointment')}</span>
+                  <span>{tc.addAppointment}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
                     setShowSendSheet(false);
-                    onShowToast(pick('تم ضبط تذكير سريع للقناة', 'Quick reminder set'));
+                    onShowToast(tc.quickReminderToast);
                   }}
                   className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] px-3 py-2 text-[12px] font-bold cursor-pointer"
                 >
                   <BellPlus className="size-4" />
-                  <span>{pick('تذكير سريع', 'Quick Reminder')}</span>
+                  <span>{tc.quickReminder}</span>
                 </button>
               </div>
             </div>

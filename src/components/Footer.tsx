@@ -1,8 +1,8 @@
 import React from 'react';
 import { Mail, Phone } from 'lucide-react';
-import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ZEKY_APP_LINKS } from '../sections/GetAppSection';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { Reveal } from './Reveal';
 
 interface FooterProps {
@@ -10,7 +10,7 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
-  const { lang, pick } = useLanguage();
+  const { t, summaries } = useLanguage();
 
   return (
     <footer className="section-divider-glow section-cv bg-background">
@@ -25,7 +25,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
                   e.preventDefault();
                   onNavigate('/');
                 }}
-                aria-label={pick('فيارا تك — الرئيسية', 'Viaara Tech Home')}
+                aria-label={t.footer.homeAria}
                 className="inline-flex items-center rounded-[var(--radius-sm)]"
               >
                 <picture>
@@ -45,20 +45,17 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
                 </picture>
               </a>
               <p className="max-w-[34ch] text-[14px] leading-relaxed text-muted-foreground">
-                {pick(
-                  'منصة موحدة لإدارة فرق العمل، المهام الميدانية، ومؤشرات الأداء عبر مختلف قطاعات الأعمال.',
-                  'A unified workspace platform for field operations, team alignment, and live KPIs.'
-                )}
+                {t.footer.tagline}
               </p>
             </div>
 
             {/* Industry Links */}
             <div>
               <p className="text-[13px] font-semibold text-foreground mb-3">
-                {pick('القطاعات المتاحة', 'Industry Demos')}
+                {t.footer.industriesHeading}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
-                {INDUSTRY_SUMMARIES.map((ind) => (
+                {summaries.map((ind) => (
                   <a
                     key={ind.slug}
                     href={`/${ind.slug}`}
@@ -68,7 +65,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
                     }}
                     className="link-underline w-fit min-h-[36px] hover:text-primary transition-colors duration-150"
                   >
-                    {pick(ind.name.ar, ind.name.en)}
+                    {ind.name}
                   </a>
                 ))}
               </div>
@@ -77,7 +74,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
             {/* Direct Contact */}
             <div className="space-y-2.5 text-[13px]">
               <p className="text-[13px] font-semibold text-foreground mb-3">
-                {pick('تواصل مباشر', 'Contact')}
+                {t.footer.contactHeading}
               </p>
               <a
                 href="mailto:info@viaara-tech.com"
@@ -109,17 +106,14 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
             {/* Zeky App Links */}
             <div className="text-[13px]">
               <p className="text-[13px] font-semibold text-foreground mb-3">
-                {lang === 'ar' ? (
-                  <>
-                    تطبيق <bdi dir="ltr">Zeky</bdi>
-                  </>
-                ) : (
-                  'Zeky App'
-                )}
+                {t.footer.appHeadingPrefix ? `${t.footer.appHeadingPrefix} ` : ''}
+                <bdi dir="ltr">Zeky</bdi>
+                {t.footer.appHeadingSuffix}
               </p>
               <ul className="flex flex-col items-start gap-1.5">
                 {ZEKY_APP_LINKS.map((item) => {
                   const Icon = item.icon;
+                  const label = t.getApp[item.footerKey];
                   return (
                     <li key={item.key}>
                       <a
@@ -130,11 +124,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
                       >
                         <Icon className="size-4 text-primary shrink-0" />
                         <span>
-                          {item.isLtrLabel ? (
-                            <bdi dir="ltr">{pick(item.footerAr, item.footerEn)}</bdi>
-                          ) : (
-                            pick(item.footerAr, item.footerEn)
-                          )}
+                          {item.isLtrLabel ? <bdi dir="ltr">{label}</bdi> : label}
                         </span>
                       </a>
                     </li>
@@ -144,16 +134,14 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onNavigate }) => {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-muted-foreground">
-            <p>
-              {pick(
-                '© 2026 فيارا تك (VIAARA TECH). جميع الحقوق محفوظة.',
-                '© 2026 VIAARA TECH. All rights reserved.'
-              )}
-            </p>
-            <a href="#contact" className="link-underline text-primary font-semibold py-1">
-              {pick('احجز عرضاً مخصصاً', 'Request a Custom Demo')}
-            </a>
+          <div className="pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-muted-foreground">
+            <p>{t.footer.copyright}</p>
+            <div className="flex items-center gap-4">
+              <LanguageSwitcher openDirection="up" />
+              <a href="#contact" className="link-underline text-primary font-semibold py-1">
+                {t.footer.requestDemo}
+              </a>
+            </div>
           </div>
         </div>
       </Reveal>

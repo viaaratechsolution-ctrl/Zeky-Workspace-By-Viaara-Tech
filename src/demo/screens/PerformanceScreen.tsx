@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatTemplate } from '../../i18n/loadLocale';
+import { formatNumberLocale } from '../../utils/dates';
 import {
   DemoScreenId,
   IndustryConfig,
@@ -26,7 +28,9 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
   tasks,
   onShowToast,
 }) => {
-  const { pick } = useLanguage();
+  const { lang, t, pickText } = useLanguage();
+  const pf = t.demo.performance;
+  const pr = t.demo.periods;
   const [period, setPeriod] = useState<PerformancePeriod>('all');
 
   const periodTasks = useMemo(
@@ -34,23 +38,23 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
     [tasks, period]
   );
 
-  const totalSteps = periodTasks.reduce((sum, t) => sum + t.steps.length, 0);
+  const totalSteps = periodTasks.reduce((sum, taskItem) => sum + taskItem.steps.length, 0);
   const completedSteps = periodTasks.reduce(
-    (sum, t) => sum + t.steps.filter((s) => s.done).length,
+    (sum, taskItem) => sum + taskItem.steps.filter((s) => s.done).length,
     0
   );
 
-  const doneCount = periodTasks.filter((t) => t.status === 'completed').length;
-  const openCount = periodTasks.filter((t) => t.status !== 'completed').length;
+  const doneCount = periodTasks.filter((taskItem) => taskItem.status === 'completed').length;
+  const openCount = periodTasks.filter((taskItem) => taskItem.status !== 'completed').length;
   const overdueCount = periodTasks.filter(
-    (t) => t.status === 'overdue' || (t.status !== 'completed' && t.dueOffsetDays < 0)
+    (taskItem) => taskItem.status === 'overdue' || (taskItem.status !== 'completed' && taskItem.dueOffsetDays < 0)
   ).length;
 
   const completionPct =
     periodTasks.length > 0
       ? Math.round(
           periodTasks.reduce(
-            (acc, t) => acc + (t.status === 'completed' ? 100 : t.progress),
+            (acc, taskItem) => acc + (taskItem.status === 'completed' ? 100 : taskItem.progress),
             0
           ) / periodTasks.length
         )
@@ -73,10 +77,10 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
   const iqOffset = iqCirc - (teamIq / 100) * iqCirc;
 
   const periods: { id: PerformancePeriod; label: string }[] = [
-    { id: 'all', label: pick('الكل', 'All Time') },
-    { id: 'today', label: pick('اليوم', 'Today') },
-    { id: 'week', label: pick('هذا الأسبوع', 'This Week') },
-    { id: 'month', label: pick('هذا الشهر', 'This Month') },
+    { id: 'all', label: pr.all },
+    { id: 'today', label: pr.today },
+    { id: 'week', label: pr.week },
+    { id: 'month', label: pr.month },
   ];
 
   return (
@@ -145,13 +149,10 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
 
           <div className="min-w-0 flex-1">
             <h4 className="text-[14px] font-bold text-slate-900">
-              {pick('مؤشر كفاءة الفريق', 'Team IQ Score')}
+              {pf.teamIqTitle}
             </h4>
             <p className="mt-1 text-[12px] text-slate-500 leading-snug">
-              {pick(
-                'مقياس مركب من نسبة الإنجاز وتوازن المهام وتقليل التأخيرات.',
-                'Composite of completion rate, workload balance, and delays for this period.'
-              )}
+              {pf.teamIqDesc}
             </p>
           </div>
         </section>
@@ -162,7 +163,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
             <span className="size-7 rounded-full bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] flex items-center justify-center shrink-0">
               <Gauge className="size-4" />
             </span>
-            <span>{pick('مقاييس الأداء', 'Performance Metrics')}</span>
+            <span>{pf.metricsTitle}</span>
           </h5>
 
           <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] py-3 px-2 grid grid-cols-4 divide-x rtl:divide-x-reverse divide-slate-200 text-center shadow-2xs">
@@ -171,7 +172,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                 <AnimatedNumber value={completionPct} suffix="%" durationMs={520} />
               </span>
               <span className="block text-[12px] text-slate-500 mt-0.5">
-                {pick('الإنجاز', 'Completion')}
+                {pf.completion}
               </span>
             </div>
             <div>
@@ -179,7 +180,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                 <AnimatedNumber value={doneCount} durationMs={520} />
               </span>
               <span className="block text-[12px] text-slate-500 mt-0.5">
-                {pick('مكتمل', 'Done')}
+                {pf.done}
               </span>
             </div>
             <div>
@@ -187,7 +188,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                 <AnimatedNumber value={openCount} durationMs={520} />
               </span>
               <span className="block text-[12px] text-slate-500 mt-0.5">
-                {pick('مفتوح', 'Open')}
+                {pf.open}
               </span>
             </div>
             <div>
@@ -199,7 +200,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                 <AnimatedNumber value={overdueCount} durationMs={520} />
               </span>
               <span className="block text-[12px] text-slate-500 mt-0.5">
-                {pick('متأخر', 'Overdue')}
+                {pf.overdue}
               </span>
             </div>
           </div>
@@ -211,18 +212,18 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
             <span className="size-7 rounded-full bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] flex items-center justify-center shrink-0">
               <Users className="size-4" />
             </span>
-            <span>{pick('أداء الأعضاء', 'Member Performance')}</span>
+            <span>{pf.memberPerformanceTitle}</span>
           </h5>
 
           <div className="space-y-2">
             {industry.team.map((member, idx) => {
-              const memberTasks = periodTasks.filter((t) => t.assigneeId === member.id);
-              const memberOpen = memberTasks.filter((t) => t.status !== 'completed').length;
+              const memberTasks = periodTasks.filter((taskItem) => taskItem.assigneeId === member.id);
+              const memberOpen = memberTasks.filter((taskItem) => taskItem.status !== 'completed').length;
               const pct =
                 memberTasks.length > 0
                   ? Math.round(
                       memberTasks.reduce(
-                        (s, t) => s + (t.status === 'completed' ? 100 : t.progress),
+                        (s, taskItem) => s + (taskItem.status === 'completed' ? 100 : taskItem.progress),
                         0
                       ) / memberTasks.length
                     )
@@ -238,7 +239,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                       {member.avatar ? (
                         <img
                           src={member.avatar}
-                          alt={pick(member.name.ar, member.name.en)}
+                          alt={pickText(member.name)}
                           width={36}
                           height={36}
                           loading="lazy"
@@ -251,22 +252,22 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                         </span>
                       )}
                       <span className="absolute -bottom-0.5 -end-0.5 size-4.5 rounded-full bg-amber-400 text-slate-950 text-[12px] font-extrabold flex items-center justify-center leading-none">
-                        {idx + 1}
+                        {formatNumberLocale(idx + 1, lang)}
                       </span>
                     </div>
 
                     <div className="min-w-0">
                       <p className="text-[13px] font-bold text-slate-900 whitespace-nowrap truncate">
-                        {pick(member.name.ar, member.name.en)}
+                        {pickText(member.name)}
                       </p>
                       <p className="text-[12px] text-slate-500">
-                        {memberOpen} {pick('مفتوحة', 'open')}
+                        {formatNumberLocale(memberOpen, lang)} {pf.memberOpenSuffix}
                       </p>
                     </div>
                   </div>
 
                   <span className="rounded-xl px-2.5 py-1 text-[12px] font-extrabold bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] border border-[var(--phone-accent-border)] tabular-nums shrink-0">
-                    {pct}%
+                    {formatNumberLocale(pct, lang)}%
                   </span>
                 </div>
               );
@@ -288,7 +289,7 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
                   className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xs"
                 >
                   <span className="text-[13px] font-semibold text-slate-700 truncate">
-                    {pick(kpi.label.ar, kpi.label.en)}
+                    {pickText(kpi.label)}
                   </span>
                   <span className="text-[15px] font-extrabold tabular-nums text-[var(--phone-accent)] shrink-0">
                     <AnimatedNumber
@@ -310,30 +311,27 @@ export const PerformanceScreen: React.FC<PerformanceScreenProps> = React.memo(({
             <span className="size-7 rounded-full bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] flex items-center justify-center shrink-0">
               <FileText className="size-4" />
             </span>
-            <span>{pick('تصدير التقرير', 'Export')}</span>
+            <span>{pf.exportTitle}</span>
           </div>
 
           <p className="text-[12px] text-slate-500 leading-relaxed">
-            {pick(
-              'يتضمن التصدير الفترة المحددة أعلاه مع رصد التأخيرات وملخصات الأداء.',
-              'Export includes the period selected above, plus conflict detection and recent summaries.'
-            )}
+            {pf.exportDesc}
           </p>
 
           <button
             type="button"
             onClick={() =>
               onShowToast(
-                pick(
-                  `تم تصدير تقرير ${industry.name.ar} (${completionPct}%)`,
-                  `${industry.name.en} PDF exported (${completionPct}%)`
-                )
+                formatTemplate(pf.exportToastTemplate, {
+                  industry: pickText(industry.name),
+                  pct: formatNumberLocale(completionPct, lang),
+                })
               )
             }
             className="w-full min-h-[44px] rounded-xl bg-[var(--phone-accent)] text-white text-[14px] font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer"
           >
             <FileText className="size-4" />
-            <span>{pick('تصدير التقرير', 'Export Report')}</span>
+            <span>{pf.exportButton}</span>
           </button>
         </section>
       </div>

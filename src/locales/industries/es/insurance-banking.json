@@ -1,0 +1,176 @@
+{
+  "name": "Seguros y Banca",
+  "shortDesc": "Gestión de siniestros, seguimiento de prospectos, quejas y KYC.",
+  "seo": {
+    "title": "Viaara Tech — Demo de Operaciones para Seguros y Banca",
+    "description": "Agiliza siniestros y reembolsos, seguimiento comercial, resolución de reclamos y controles de cumplimiento KYC."
+  },
+  "hero": {
+    "label": "Experiencia interactiva en vivo",
+    "title": "Acelera liquidación de siniestros y revisiones KYC",
+    "highlight": "sin brechas de auditoría.",
+    "description": "Experimenta flujos bancarios y aseguradores en Centro, Tagamoa y Smart Village: siniestros de auto y gastos médicos, clientes corporativos y SLA regulatorios de quejas."
+  },
+  "trySteps": [
+    "Abre un siniestro o caso KYC",
+    "Marca pasos de auditoría",
+    "Sigue los SLA en vivo"
+  ],
+  "tabs": {
+    "home": {
+      "title": "Resumen y panel general",
+      "description": "Resumen de siniestros pendientes, reclamaciones prioritarias y cumplimiento KYC."
+    },
+    "tasks": {
+      "title": "Lista de tareas y sucursales",
+      "description": "Filtra expedientes por centro (Centro, Tagamoa, Smart Village) o estado."
+    },
+    "task-details": {
+      "title": "Detalle y pasos de la tarea",
+      "description": "Revisa evidencias del siniestro, validación KYC y autorización financiera."
+    },
+    "create-task": {
+      "title": "Crear y asignar tarea",
+      "description": "Asigna nuevo expediente de siniestro, crédito corporativo o auditoría de cumplimiento."
+    },
+    "my-task": {
+      "title": "Mis tareas y ejecución",
+      "description": "Checklist operativo para ajustadores y ejecutivos de cuenta con SLA en el día."
+    },
+    "team-chat": {
+      "title": "Canal de chat de equipo",
+      "description": "Canal seguro entre Atención al Cliente, Jurídico y Riesgos."
+    },
+    "performance": {
+      "title": "Desempeño y Team IQ",
+      "description": "Rapidez de liquidación, precisión regulatoria e indicadores por sucursal."
+    }
+  },
+  "workspace": {
+    "name": "Delta Seguros y Banca Corp.",
+    "subtitle": "Siniestros y Cumplimiento",
+    "aiInsight": "Resolución de quejas en 48 h al 96 %; aprueba hoy el lote de siniestros auto de Tagamoa.",
+    "quickActionTemplates": [
+      "Revisión siniestro auto",
+      "Auditoría KYC corporativa",
+      "Seguimiento prospecto crédito"
+    ]
+  },
+  "groups": {
+    "all": "Todos",
+    "downtown": "Centro",
+    "tagamoa": "Tagamoa",
+    "smart-village": "Smart Village"
+  },
+  "statuses": {
+    "all": "Todas",
+    "in-progress": "Activas",
+    "completed": "Hechas",
+    "pending": "Pendientes"
+  },
+  "categories": {
+    "claims": "Siniestros",
+    "leads": "Prospectos",
+    "complaints": "Quejas",
+    "compliance": "Cumplimiento",
+    "policies": "Pólizas"
+  },
+  "team": {
+    "ib-1": { "name": "Khaled El-Saeed", "role": "Director siniestros y ops." },
+    "ib-2": { "name": "Reem El-Mansour", "role": "Especialista KYC" },
+    "ib-3": { "name": "Hossam Taha", "role": "Ejecutivo corporativo" },
+    "ib-4": { "name": "Samar Nabil", "role": "Líder de reclamaciones" }
+  },
+  "tasks": {
+    "ib-t1": {
+      "title": "Siniestro seguro de auto #8841 — Tagamoa",
+      "description": "Revisar informe de peritaje y presupuesto del taller autorizado para liberar transferencia.",
+      "entityLabel": "Ing. Omar El-Shazly",
+      "locationLabel": "Tagamoa · Centro Siniestros",
+      "steps": {
+        "clm1": "Verificar póliza vigente y parte oficial",
+        "clm2": "Aprobar presupuesto de taller autorizado",
+        "clm3": "Validar control antifraude y riesgos",
+        "clm4": "Emitir transferencia bancaria de pago"
+      },
+      "attachments": {
+        "iba1": "Informe_Peritaje_Siniestro_8841.pdf"
+      }
+    },
+    "ib-t2": {
+      "title": "Revisión KYC corporativa — Centro",
+      "description": "Auditar registro mercantil, constancia fiscal y beneficiarios finales (UBO) de 5 cuentas corporativas.",
+      "entityLabel": "5 cuentas corporativas",
+      "locationLabel": "Centro · Sede Central",
+      "steps": {
+        "ky1": "Verificar registro mercantil actualizado",
+        "ky2": "Ejecutar validación en listas regulatorias",
+        "ky3": "Firmar dictamen de cumplimiento"
+      }
+    },
+    "ib-t3": {
+      "title": "Prospecto: Financiamiento y seguro de flotilla",
+      "description": "Presentar propuesta financiera y cobertura para 45 unidades de carga en Smart Village.",
+      "entityLabel": "El-Obour Logística",
+      "locationLabel": "Smart Village",
+      "steps": {
+        "ld1": "Preparar cotización en paquete",
+        "ld2": "Revisar condiciones y firmar carta de intención"
+      }
+    },
+    "ib-t4": {
+      "title": "Atrasada: Aclaración cargo duplicado en tarjeta",
+      "description": "Investigar cargo duplicado de 18 500 EGP y emitir respuesta formal dentro del SLA regulatorio.",
+      "entityLabel": "Sr. Wael Abdelmeguid",
+      "locationLabel": "Centro · Reclamaciones",
+      "steps": {
+        "cm1": "Revisar bitácora de liquidación del comercio",
+        "cm2": "Aplicar reembolso y cerrar aclaración"
+      }
+    },
+    "ib-t5": {
+      "title": "Póliza médica grupal renovada — Smart Village",
+      "description": "Tarjetas médicas digitales emitidas para 320 colaboradores y póliza entregada.",
+      "entityLabel": "Future Tech Corp",
+      "locationLabel": "Smart Village",
+      "steps": {
+        "pl1": "Activar tarjetas en la red hospitalaria"
+      }
+    },
+    "ib-t6": {
+      "title": "Auditoría de firma electrónica en sucursal — Tagamoa",
+      "description": "Revisión trimestral de facultades de crédito y siniestros en sucursal Tagamoa.",
+      "entityLabel": "Auditoría interna",
+      "locationLabel": "5.º Distrito",
+      "steps": {
+        "au1": "Auditar matriz de permisos por rol"
+      }
+    }
+  },
+  "chat": {
+    "ib-m1": {
+      "text": "Buenos días equipo — cerremos hoy el siniestro #8841 y las auditorías KYC del Centro.",
+      "time": "09:05"
+    },
+    "ib-m2": {
+      "text": "4 de 5 expedientes KYC aprobados; cotejando el último registro ahora.",
+      "time": "09:12"
+    },
+    "ib-m3": {
+      "time": "09:14"
+    }
+  },
+  "scriptedReplies": [
+    "Cargo duplicado reembolsado al cliente; aclaración #518 cerrada oficialmente.",
+    "El cliente de Smart Village dio aprobación preliminar para el paquete de 45 vehículos."
+  ],
+  "kpis": {
+    "k1": { "label": "Cumplimiento KYC", "trend": "Listo para auditoría" },
+    "k2": { "label": "SLA siniestros 48 h", "trend": "+7 % más ágil" },
+    "k3": { "label": "SLA reclamaciones", "trend": "Cumple normativa" }
+  },
+  "notifications": {
+    "ib-n1": { "title": "Atrasada: aclaración tarjeta de crédito #518", "time": "Hace 11 min" },
+    "ib-n2": { "title": "Siniestro auto #8841 listo para revisión de riesgos", "time": "Hace 50 min" }
+  }
+}

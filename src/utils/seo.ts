@@ -1,4 +1,4 @@
-import { Language } from '../i18n/translations';
+import { Language, SUPPORTED_LANGUAGES, getIntlLocale, getOgLocale } from '../i18n/types';
 
 export interface RouteSeoPayload {
   title: string;
@@ -31,6 +31,27 @@ function upsertCanonical(href: string) {
   link.setAttribute('href', href);
 }
 
+function upsertHreflangLinks(origin: string, normalizedPath: string) {
+  if (typeof document === 'undefined') return;
+
+  const existing = document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]');
+  existing.forEach((node) => node.remove());
+
+  for (const item of SUPPORTED_LANGUAGES) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', item.code);
+    link.setAttribute('href', `${origin}${normalizedPath}?lang=${item.code}`);
+    document.head.appendChild(link);
+  }
+
+  const xDefault = document.createElement('link');
+  xDefault.setAttribute('rel', 'alternate');
+  xDefault.setAttribute('hreflang', 'x-default');
+  xDefault.setAttribute('href', `${origin}${normalizedPath}?lang=en`);
+  document.head.appendChild(xDefault);
+}
+
 function upsertJsonLd(payload: RouteSeoPayload, fullUrl: string, fullImageUrl: string) {
   if (typeof document === 'undefined') return;
   let script = document.getElementById('viaara-jsonld') as HTMLScriptElement | null;
@@ -47,7 +68,7 @@ function upsertJsonLd(payload: RouteSeoPayload, fullUrl: string, fullImageUrl: s
     name: payload.industryName ? `Viaara Tech — ${payload.industryName}` : 'Viaara Tech Workspace',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'iOS, Android, Web',
-    inLanguage: payload.lang === 'ar' ? 'ar-EG' : 'en-US',
+    inLanguage: getIntlLocale(payload.lang),
     url: fullUrl,
     image: fullImageUrl,
     description: payload.description,
@@ -77,7 +98,7 @@ function upsertZekyJsonLd(lang: Language) {
     name: 'Zeky',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Android, iOS, Web',
-    inLanguage: lang === 'ar' ? 'ar-EG' : 'en-US',
+    inLanguage: getIntlLocale(lang),
     url: 'https://zeky.viaara-tech.com/',
     downloadUrl: [
       'https://play.google.com/store/apps/details?id=com.abdalluh.zeky',
@@ -105,9 +126,12 @@ function upsertZekyJsonLd(lang: Language) {
 export function applyRouteSeo(payload: RouteSeoPayload) {
   if (typeof document === 'undefined') return;
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const origin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://zeky-workspace-by-viaara-tech.vercel.app';
   const normalizedPath = payload.path.startsWith('/') ? payload.path : `/${payload.path}`;
-  const fullUrl = `${origin}${normalizedPath}`;
+  const canonicalUrl = `${origin}${normalizedPath}?lang=${payload.lang}`;
   const fullImageUrl = payload.ogImage.startsWith('http')
     ? payload.ogImage
     : `${origin}${payload.ogImage.startsWith('/') ? payload.ogImage : `/${payload.ogImage}`}`;
@@ -117,14 +141,15 @@ export function applyRouteSeo(payload: RouteSeoPayload) {
   upsertMeta('property', 'og:type', 'website');
   upsertMeta('property', 'og:title', payload.title);
   upsertMeta('property', 'og:description', payload.description);
-  upsertMeta('property', 'og:url', fullUrl);
+  upsertMeta('property', 'og:url', canonicalUrl);
   upsertMeta('property', 'og:image', fullImageUrl);
-  upsertMeta('property', 'og:locale', payload.lang === 'ar' ? 'ar_EG' : 'en_US');
+  upsertMeta('property', 'og:locale', getOgLocale(payload.lang));
   upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', payload.title);
   upsertMeta('name', 'twitter:description', payload.description);
   upsertMeta('name', 'twitter:image', fullImageUrl);
-  upsertCanonical(fullUrl);
-  upsertJsonLd(payload, fullUrl, fullImageUrl);
+  upsertCanonical(canonicalUrl);
+  upsertHreflangLinks(origin, normalizedPath);
+  upsertJsonLd(payload, canonicalUrl, fullImageUrl);
   upsertZekyJsonLd(payload.lang);
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -10,9 +10,11 @@ import {
   Tag,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatTemplate } from '../../i18n/loadLocale';
 import { formatRelativeDue } from '../../utils/dates';
 import {
   IndustryConfig,
+  LocalizedText,
   RuntimeTask,
   TaskPriority,
   TaskTypeMode,
@@ -31,7 +33,10 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
   onCreateTask,
   onShowToast,
 }) => {
-  const { lang, pick } = useLanguage();
+  const { lang, t, pickText } = useLanguage();
+  const ct = t.demo.createTask;
+  const pr = t.demo.priority;
+  const timeSlots = ct.timeSlots;
   const branches = industry.filters.groups.filter((g) => g.id !== 'all');
 
   const [taskType, setTaskType] = useState<TaskTypeMode>('task');
@@ -39,7 +44,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
   const [groupId, setGroupId] = useState(initialDraft?.groupId || branches[0]?.id || 'all');
   const [assigneeId, setAssigneeId] = useState(industry.team[0]?.id || '');
   const [dueOffsetDays, setDueOffsetDays] = useState<number>(1);
-  const [timeSlot, setTimeSlot] = useState<string>('11:00 AM');
+  const [timeSlot, setTimeSlot] = useState<string>(() => timeSlots[1] || timeSlots[0] || '');
   const [categoryId, setCategoryId] = useState(
     initialDraft?.categoryId || industry.categories[0]?.id || ''
   );
@@ -47,34 +52,83 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
   const [details, setDetails] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!timeSlots.includes(timeSlot)) {
+      setTimeSlot(timeSlots[1] || timeSlots[0] || '');
+    }
+  }, [timeSlots, timeSlot]);
+
   const dueOptions = [0, 1, 3, 5];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const finalTitle = title.trim();
     if (!finalTitle) {
-      setError(pick('يرجى كتابة عنوان المهمة', 'Please enter a task title'));
+      setError(ct.titleRequiredError);
       return;
     }
 
     const branchObj = branches.find((b) => b.id === groupId) || branches[0];
     const catObj = industry.categories.find((c) => c.id === categoryId) || industry.categories[0];
 
+    const activeBranchLabel = branchObj
+      ? pickText(branchObj.label)
+      : pickText(industry.workspace.name);
+    const activeDefaultDesc = formatTemplate(ct.defaultDescTemplate, {
+      branch: activeBranchLabel,
+    });
+    const trimmedDetails = details.trim();
+
+    const localizedDescription: LocalizedText = trimmedDetails
+      ? {
+          ar: trimmedDetails,
+          en: trimmedDetails,
+          fr: trimmedDetails,
+          es: trimmedDetails,
+        }
+      : {
+          ar:
+            lang === 'ar'
+              ? activeDefaultDesc
+              : `مهمة في ${branchObj?.label.ar || industry.workspace.name.ar}`,
+          en:
+            lang === 'en'
+              ? activeDefaultDesc
+              : `Task in ${branchObj?.label.en || industry.workspace.name.en}`,
+          fr:
+            lang === 'fr'
+              ? activeDefaultDesc
+              : `Tâche dans ${branchObj?.label.fr || branchObj?.label.en || industry.workspace.name.fr || industry.workspace.name.en}`,
+          es:
+            lang === 'es'
+              ? activeDefaultDesc
+              : `Tarea en ${branchObj?.label.es || branchObj?.label.en || industry.workspace.name.es || industry.workspace.name.en}`,
+        };
+
+    const step1Label: LocalizedText = {
+      ar: lang === 'ar' ? ct.defaultStep1 : 'مراجعة المتطلبات والبيانات',
+      en: lang === 'en' ? ct.defaultStep1 : 'Verify requirements',
+      fr: lang === 'fr' ? ct.defaultStep1 : 'Vérifier les prérequis',
+      es: lang === 'es' ? ct.defaultStep1 : 'Verificar requisitos',
+    };
+
+    const step2Label: LocalizedText = {
+      ar: lang === 'ar' ? ct.defaultStep2 : 'التنفيذ وإرفاق التأكيد',
+      en: lang === 'en' ? ct.defaultStep2 : 'Execute & confirm',
+      fr: lang === 'fr' ? ct.defaultStep2 : 'Exécuter et confirmer',
+      es: lang === 'es' ? ct.defaultStep2 : 'Ejecutar y confirmar',
+    };
+
     const newTask: RuntimeTask = {
       id: `task-${Date.now()}`,
-      title: { ar: finalTitle, en: finalTitle },
-      description: {
-        ar: details.trim() || `مهمة في ${branchObj?.label.ar || industry.workspace.name.ar}`,
-        en: details.trim() || `Task in ${branchObj?.label.en || industry.workspace.name.en}`,
-      },
+      title: { ar: finalTitle, en: finalTitle, fr: finalTitle, es: finalTitle },
+      description: localizedDescription,
       groupId,
       categoryId,
       refCode: `${catObj?.prefix || 'OP'}-${Math.floor(400 + Math.random() * 500)}`,
       unitOrItemCode: `${catObj?.defaultUnitCode || 'OP-01'} · ${timeSlot}`,
-      entityLabel: { ar: industry.name.ar, en: industry.name.en },
-      locationLabel: branchObj
-        ? branchObj.label
-        : { ar: industry.workspace.name.ar, en: industry.workspace.name.en },
+      entityLabel: industry.name,
+      locationLabel: branchObj ? branchObj.label : industry.workspace.name,
       assigneeId: assigneeId || industry.team[0].id,
       assignedById: industry.team[0].id,
       priority,
@@ -85,12 +139,12 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
       steps: [
         {
           id: `step-${Date.now()}-1`,
-          label: { ar: 'مراجعة المتطلبات والبيانات', en: 'Verify requirements' },
+          label: step1Label,
           done: false,
         },
         {
           id: `step-${Date.now()}-2`,
-          label: { ar: 'التنفيذ وإرفاق التأكيد', en: 'Execute & confirm' },
+          label: step2Label,
           done: false,
         },
       ],
@@ -120,20 +174,20 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
               {
                 id: 'task' as const,
                 icon: CheckCircle2,
-                title: pick('مهمة', 'Task'),
-                sub: pick('عمل للتنفيذ', 'Action item'),
+                title: ct.typeTask,
+                sub: ct.typeTaskSub,
               },
               {
                 id: 'appointment' as const,
                 icon: Calendar,
-                title: pick('موعد', 'Appointment'),
-                sub: pick('موقع أو لقاء', 'Scheduled'),
+                title: ct.typeAppointment,
+                sub: ct.typeAppointmentSub,
               },
               {
                 id: 'todo' as const,
                 icon: ListChecks,
-                title: pick('قائمة', 'To-do'),
-                sub: pick('بند تحقق', 'Checklist'),
+                title: ct.typeTodo,
+                sub: ct.typeTodoSub,
               },
             ] as const
           ).map((item) => {
@@ -173,7 +227,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
         {/* Title * Card */}
         <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-1.5 shadow-2xs">
           <label className="block text-[12px] font-semibold text-slate-700">
-            {pick('العنوان', 'Title')} <span className="text-rose-600">*</span>
+            {ct.titleLabel} <span className="text-rose-600">*</span>
           </label>
           <input
             type="text"
@@ -182,7 +236,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
               setTitle(e.target.value);
               if (error) setError('');
             }}
-            placeholder={pick('مثال: اجتماع متابعة الفريق', 'e.g. Team meeting')}
+            placeholder={ct.titlePlaceholder}
             className="w-full min-h-[40px] bg-slate-50 rounded-xl border border-slate-200 px-3 py-2 text-[14px] font-medium text-slate-900 placeholder:text-slate-400 focus:border-[var(--phone-accent)] focus:outline-none"
           />
           {error && <p className="text-[12px] text-rose-600 font-semibold">{error}</p>}
@@ -192,7 +246,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
         <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <span className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-700">
             <FolderKanban className="size-4 text-slate-500" />
-            {pick('المكان والمسؤول', 'Where')}
+            {ct.whereLabel}
           </span>
 
           <div className="space-y-2">
@@ -201,17 +255,17 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
                 <select
                   value={groupId}
                   onChange={(e) => setGroupId(e.target.value)}
-                  aria-label={pick('الفرع أو القسم', 'Workspace branch')}
+                  aria-label={ct.branchAria}
                   className="w-full bg-transparent text-[13px] font-bold text-slate-900 focus:outline-none appearance-none cursor-pointer"
                 >
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {pick(b.label.ar, b.label.en)}
+                      {pickText(b.label)}
                     </option>
                   ))}
                 </select>
                 <span className="block text-[12px] text-slate-500">
-                  {pick('مهمة مساحة العمل', 'Workspace task')}
+                  {ct.workspaceTask}
                 </span>
               </div>
               <ChevronsUpDown className="size-4 text-slate-400 shrink-0 pointer-events-none" />
@@ -222,17 +276,17 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
                 <select
                   value={assigneeId}
                   onChange={(e) => setAssigneeId(e.target.value)}
-                  aria-label={pick('المسؤول عن المهمة', 'Assigned to')}
+                  aria-label={ct.assigneeAria}
                   className="w-full bg-transparent text-[13px] font-bold text-slate-900 focus:outline-none appearance-none cursor-pointer"
                 >
                   {industry.team.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {pick(m.name.ar, m.name.en)}
+                      {pickText(m.name)}
                     </option>
                   ))}
                 </select>
                 <span className="block text-[12px] text-slate-500">
-                  {pick('مُسندة إلى', 'Assigned to')}
+                  {ct.assignedTo}
                 </span>
               </div>
               <ChevronsUpDown className="size-4 text-slate-400 shrink-0 pointer-events-none" />
@@ -244,7 +298,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
         <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <span className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-700">
             <Calendar className="size-4 text-slate-500" />
-            {pick('التاريخ والوقت', 'Date & time')}
+            {ct.dateTimeLabel}
           </span>
 
           <div className="grid grid-cols-2 gap-2">
@@ -253,7 +307,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
               <select
                 value={dueOffsetDays}
                 onChange={(e) => setDueOffsetDays(Number(e.target.value))}
-                aria-label={pick('اختر اليوم', 'Pick a day')}
+                aria-label={ct.pickDayAria}
                 className="w-full min-w-0 bg-transparent text-[12px] font-semibold text-slate-800 focus:outline-none"
               >
                 {dueOptions.map((offset) => (
@@ -269,13 +323,14 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
               <select
                 value={timeSlot}
                 onChange={(e) => setTimeSlot(e.target.value)}
-                aria-label={pick('اختر الوقت', 'Pick a time')}
+                aria-label={ct.pickTimeAria}
                 className="w-full min-w-0 bg-transparent text-[12px] font-semibold text-slate-800 focus:outline-none"
               >
-                <option value="09:30 AM">09:30 AM</option>
-                <option value="11:00 AM">11:00 AM</option>
-                <option value="02:00 PM">02:00 PM</option>
-                <option value="05:00 PM">05:00 PM</option>
+                {timeSlots.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -285,7 +340,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
         <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <span className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-700">
             <Tag className="size-4 text-slate-500" />
-            {pick('التصنيف', 'Category')}
+            {ct.categoryLabel}
           </span>
           <div className="flex flex-wrap gap-2">
             {industry.categories.map((cat) => {
@@ -301,7 +356,7 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
                       : 'bg-slate-50 text-slate-700 border-slate-200'
                   }`}
                 >
-                  {pick(cat.label.ar, cat.label.en)}
+                  {pickText(cat.label)}
                 </button>
               );
             })}
@@ -311,14 +366,14 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
         {/* Priority Card */}
         <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <span className="block text-[12px] font-semibold text-slate-700">
-            {pick('الأولوية', 'Priority')}
+            {ct.priorityLabel}
           </span>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
-                { id: 'low' as const, label: pick('عادي', 'Low'), dot: '#0d9488' },
-                { id: 'medium' as const, label: pick('متوسط', 'Medium'), dot: '#d97706' },
-                { id: 'high' as const, label: pick('عاجل', 'High'), dot: '#e11d48' },
+                { id: 'low' as const, label: pr.low, dot: '#0d9488' },
+                { id: 'medium' as const, label: pr.medium, dot: '#d97706' },
+                { id: 'high' as const, label: pr.high, dot: '#e11d48' },
               ] as const
             ).map((p) => {
               const active = priority === p.id;
@@ -344,13 +399,13 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
         {/* Details Card */}
         <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-1.5 shadow-2xs">
           <label className="block text-[12px] font-semibold text-slate-700">
-            {pick('التفاصيل', 'Details')}
+            {ct.detailsLabel}
           </label>
           <textarea
             rows={2}
             value={details}
             onChange={(e) => setDetails(e.target.value)}
-            placeholder={pick('أي تفاصيل مفيدة (اختياري)', 'Anything useful (optional)')}
+            placeholder={ct.detailsPlaceholder}
             className="w-full rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-[var(--phone-accent)] focus:outline-none"
           />
         </div>
@@ -363,15 +418,13 @@ export const CreateTaskScreen: React.FC<CreateTaskScreenProps> = React.memo(({
           className="flex-1 min-h-[44px] rounded-xl bg-[var(--phone-accent)] text-white text-[14px] font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer"
         >
           <CheckCircle2 className="size-4.5" />
-          <span>{pick('إضافة المهمة', 'Add task')}</span>
+          <span>{ct.addTask}</span>
         </button>
 
         <button
           type="button"
-          onClick={() =>
-            onShowToast(pick('الإدخال الصوتي متاح في تطبيق الجوال', 'Voice input ready in mobile app'))
-          }
-          aria-label={pick('إملاء صوتي', 'Voice input')}
+          onClick={() => onShowToast(ct.voiceToast)}
+          aria-label={ct.voiceAria}
           className="size-11 rounded-xl bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] flex items-center justify-center shrink-0 cursor-pointer"
         >
           <Mic className="size-5" />

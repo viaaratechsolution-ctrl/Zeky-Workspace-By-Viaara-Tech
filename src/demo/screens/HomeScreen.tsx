@@ -17,7 +17,8 @@ import {
 import { motion } from 'motion/react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { formatRelativeDue } from '../../utils/dates';
+import { formatTemplate } from '../../i18n/loadLocale';
+import { formatNumberLocale, formatRelativeDue } from '../../utils/dates';
 import { useMotionProfile } from '../../utils/motion';
 import {
   DemoScreenId,
@@ -44,7 +45,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   onOpenCreateTask,
   onShowToast,
 }) => {
-  const { lang, pick } = useLanguage();
+  const { lang, t, pickText } = useLanguage();
   const { isLiteMode, prefersReducedMotion } = useMotionProfile();
   const minimalMotion = isLiteMode || prefersReducedMotion;
   const [period, setPeriod] = useState<PerformancePeriod>('all');
@@ -52,35 +53,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   const [inviteRole, setInviteRole] = useState<'viewer' | 'member' | 'manager' | 'admin'>('member');
   const [inviteEmail, setInviteEmail] = useState('');
 
+  const h = t.demo.home;
+
   const periodTasks = useMemo(
     () => filterTasksByPeriod(tasks, period),
     [tasks, period]
   );
 
-  const openCount = periodTasks.filter((t) => t.status !== 'completed').length;
+  const openCount = periodTasks.filter((task) => task.status !== 'completed').length;
   const overdueCount = periodTasks.filter(
-    (t) => t.status === 'overdue' || (t.status !== 'completed' && t.dueOffsetDays < 0)
+    (task) => task.status === 'overdue' || (task.status !== 'completed' && task.dueOffsetDays < 0)
   ).length;
   const avgProgress =
     periodTasks.length > 0
       ? Math.round(
           periodTasks.reduce(
-            (acc, t) => acc + (t.status === 'completed' ? 100 : t.progress),
+            (acc, task) => acc + (task.status === 'completed' ? 100 : task.progress),
             0
           ) / periodTasks.length
         )
       : 0;
 
   const priorityTasks = useMemo(
-    () => periodTasks.filter((t) => t.status !== 'completed').slice(0, 3),
+    () => periodTasks.filter((task) => task.status !== 'completed').slice(0, 3),
     [periodTasks]
   );
 
   const periods: { id: PerformancePeriod; label: string }[] = [
-    { id: 'all', label: pick('الكل', 'All Time') },
-    { id: 'today', label: pick('اليوم', 'Today') },
-    { id: 'week', label: pick('هذا الأسبوع', 'This Week') },
-    { id: 'month', label: pick('هذا الشهر', 'This Month') },
+    { id: 'all', label: t.demo.periods.all },
+    { id: 'today', label: t.demo.periods.today },
+    { id: 'week', label: t.demo.periods.week },
+    { id: 'month', label: t.demo.periods.month },
   ];
 
   return (
@@ -113,19 +116,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
         {/* Workspace Subtitle Row */}
         <div className="flex items-center justify-between gap-2 px-0.5">
           <span className="text-[13px] text-slate-600 font-medium truncate">
-            {pick(industry.workspace.subtitle.ar, industry.workspace.subtitle.en)}
+            {pickText(industry.workspace.subtitle)}
           </span>
           <button
             type="button"
             onClick={() =>
               onShowToast(
-                pick(
-                  `${industry.workspace.name.ar} · ${industry.team.length} أعضاء نشطين`,
-                  `${industry.workspace.name.en} · ${industry.team.length} active members`
-                )
+                formatTemplate(h.workspaceMembersTemplate, {
+                  workspace: pickText(industry.workspace.name),
+                  count: formatNumberLocale(industry.team.length, lang),
+                })
               )
             }
-            aria-label={pick('تفاصيل مساحة العمل', 'Workspace summary')}
+            aria-label={h.workspaceDetailsAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 cursor-pointer shrink-0"
           >
             <MoreHorizontal className="size-4" />
@@ -142,18 +145,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
             >
               <AnimatedNumber value={avgProgress} suffix="%" durationMs={520} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('الإنجاز', 'Done')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{h.done}</span>
           </div>
 
           <div>
             <span className="block text-[17px] font-extrabold text-blue-600 tabular-nums">
               <AnimatedNumber value={openCount} durationMs={520} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('مفتوحة', 'Open')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{h.open}</span>
           </div>
 
           <div>
@@ -164,18 +163,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
             >
               <AnimatedNumber value={overdueCount} durationMs={520} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('متأخرة', 'Overdue')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{h.overdue}</span>
           </div>
 
           <div>
             <span className="block text-[17px] font-extrabold text-slate-900 tabular-nums">
               <AnimatedNumber value={industry.team.length} durationMs={520} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('الأعضاء', 'Members')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{h.members}</span>
           </div>
         </div>
 
@@ -185,31 +180,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
             <span className="size-8 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
               <Users className="size-4" />
             </span>
-            <h4 className="text-[14px] font-bold text-slate-900">
-              {pick('ملخص الفريق', 'Team Snapshot')}
-            </h4>
+            <h4 className="text-[14px] font-bold text-slate-900">{h.teamSnapshot}</h4>
           </div>
 
           <div className="space-y-3">
             {industry.team.map((member) => {
-              const memberTasks = periodTasks.filter((t) => t.assigneeId === member.id);
-              const memberOpen = memberTasks.filter((t) => t.status !== 'completed').length;
+              const memberTasks = periodTasks.filter((task) => task.assigneeId === member.id);
+              const memberOpen = memberTasks.filter((task) => task.status !== 'completed').length;
               const memberPct =
                 memberTasks.length > 0
                   ? Math.round(
                       memberTasks.reduce(
-                        (s, t) => s + (t.status === 'completed' ? 100 : t.progress),
+                        (s, task) => s + (task.status === 'completed' ? 100 : task.progress),
                         0
                       ) / memberTasks.length
                     )
                   : 0;
+              const memberName = pickText(member.name);
 
               return (
                 <div key={member.id} className="flex items-center gap-2.5">
                   {member.avatar ? (
                     <img
                       src={member.avatar}
-                      alt={pick(member.name.ar, member.name.en)}
+                      alt={memberName}
                       width={36}
                       height={36}
                       loading="lazy"
@@ -225,14 +219,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-bold text-slate-900 whitespace-nowrap truncate">
-                        {pick(member.name.ar, member.name.en)}
+                        {memberName}
                       </span>
                       <div className="flex items-center gap-2 shrink-0 text-[12px] tabular-nums">
                         <span className="font-bold text-[var(--phone-accent)]">
-                          {memberPct}%
+                          {formatNumberLocale(memberPct, lang)}%
                         </span>
                         <span className="text-slate-500">
-                          {memberOpen} {pick('مفتوحة', 'open')}
+                          {formatNumberLocale(memberOpen, lang)} {h.memberOpenSuffix}
                         </span>
                       </div>
                     </div>
@@ -257,7 +251,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
             className="min-h-[44px] rounded-xl px-3 text-[13px] font-bold bg-[var(--phone-accent)] text-white flex items-center justify-center gap-1.5 shadow-xs transition hover:opacity-95 cursor-pointer"
           >
             <BarChart3 className="size-4 shrink-0" />
-            <span className="truncate">{pick('عرض التقارير', 'View Reports')}</span>
+            <span className="truncate">{h.viewReports}</span>
           </button>
 
           <button
@@ -266,7 +260,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
             className="min-h-[44px] rounded-xl px-3 text-[13px] font-bold bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] flex items-center justify-center gap-1.5 hover:bg-teal-100/60 transition cursor-pointer"
           >
             <UserPlus className="size-4 shrink-0" />
-            <span className="truncate">{pick('دعوة عضو', 'Invite')}</span>
+            <span className="truncate">{h.invite}</span>
           </button>
         </div>
 
@@ -274,15 +268,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
         {priorityTasks.length > 0 && (
           <section className="space-y-2 pt-1">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-bold text-slate-900">
-                {pick('المهام ذات الأولوية', 'Priority Tasks')}
-              </span>
+              <span className="text-[13px] font-bold text-slate-900">{h.priorityTasks}</span>
               <button
                 type="button"
                 onClick={() => onNavigate('tasks')}
                 className="min-h-[40px] px-2 text-[12px] font-bold text-[var(--phone-accent)] cursor-pointer"
               >
-                {pick('كل المهام', 'All tasks')}
+                {h.allTasks}
               </button>
             </div>
 
@@ -293,16 +285,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-[13px] font-bold text-slate-900 leading-snug">
-                        {pick(task.title.ar, task.title.en)}
+                        {pickText(task.title)}
                       </p>
                       <span className="shrink-0 text-[12px] font-bold tabular-nums text-[var(--phone-accent)]">
-                        {task.progress}%
+                        {formatNumberLocale(task.progress, lang)}%
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-[12px] text-slate-500">
-                      <span className="truncate">
-                        {pick(task.locationLabel.ar, task.locationLabel.en)}
-                      </span>
+                      <span className="truncate">{pickText(task.locationLabel)}</span>
                       <span
                         className={`shrink-0 whitespace-nowrap ${
                           due.isOverdue ? 'text-rose-600 font-bold' : ''
@@ -350,7 +340,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
       <button
         type="button"
         onClick={onOpenCreateTask}
-        aria-label={pick('مهمة جديدة', 'New task')}
+        aria-label={h.newTaskAria}
         className={`${minimalMotion ? '' : 'fab-pulse-once '}absolute bottom-3 end-3 z-20 size-12 rounded-2xl bg-[var(--phone-accent)] text-white shadow-lg flex items-center justify-center transition hover:scale-105 cursor-pointer`}
       >
         <Plus className="size-6 stroke-[2.5]" />
@@ -368,18 +358,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
                   <UserPlus className="size-5" />
                 </span>
                 <div>
-                  <h5 className="text-[15px] font-bold text-slate-900">
-                    {pick('دعوة أعضاء الفريق', 'Invite teammates')}
-                  </h5>
-                  <p className="text-[12px] text-slate-500">
-                    {pick('تعاون مع فريقك داخل مساحة العمل', 'Collaborate with your team on this workspace')}
-                  </p>
+                  <h5 className="text-[15px] font-bold text-slate-900">{h.inviteTitle}</h5>
+                  <p className="text-[12px] text-slate-500">{h.inviteSubtitle}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowInviteModal(false)}
-                aria-label={pick('إغلاق', 'Close')}
+                aria-label={h.closeAria}
                 className="size-10 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="size-5" />
@@ -388,27 +374,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
 
             <div className="space-y-1.5">
               <label className="block text-[12px] font-semibold text-slate-700">
-                {pick('البريد الإلكتروني للعضو', 'Add people')}
+                {h.emailLabel}
               </label>
               <input
                 type="email"
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder={pick('أدخل البريد الإلكتروني...', 'name@company.com')}
+                placeholder={h.emailPlaceholder}
                 className="w-full min-h-[42px] rounded-xl bg-slate-50 border border-slate-300 focus:border-[var(--phone-accent)] px-3 py-2 text-[12px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
               <span className="block text-[12px] font-semibold text-slate-700">
-                {pick('مستوى الصلاحية', 'Permission level')}
+                {h.permissionLabel}
               </span>
               {(
                 [
-                  { id: 'viewer' as const, icon: Eye, label: pick('مشاهد', 'Viewer'), sub: pick('قراءة فقط دون تعديل', 'Read-only — cannot edit') },
-                  { id: 'member' as const, icon: UserCheck, label: pick('عضو', 'Member'), sub: pick('تنفيذ المهام والتعاون', 'Create tasks & collaborate') },
-                  { id: 'manager' as const, icon: Users, label: pick('مشرف', 'Manager'), sub: pick('إدارة المهام والتقارير', 'Manage tasks & reports') },
-                  { id: 'admin' as const, icon: Shield, label: pick('مدير', 'Admin'), sub: pick('إدارة الأعضاء والإعدادات', 'Manage members & settings') },
+                  { id: 'viewer' as const, icon: Eye, label: h.roles.viewer.label, sub: h.roles.viewer.sub },
+                  { id: 'member' as const, icon: UserCheck, label: h.roles.member.label, sub: h.roles.member.sub },
+                  { id: 'manager' as const, icon: Users, label: h.roles.manager.label, sub: h.roles.manager.sub },
+                  { id: 'admin' as const, icon: Shield, label: h.roles.admin.label, sub: h.roles.admin.sub },
                 ] as const
               ).map((r) => {
                 const RIcon = r.icon;
@@ -447,14 +433,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
               </span>
               <button
                 type="button"
-                onClick={() =>
-                  onShowToast(pick('تم نسخ كود الدعوة بنجاح', 'Invite code copied'))
-                }
+                onClick={() => onShowToast(h.codeCopiedToast)}
                 className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 text-[12px] font-semibold text-slate-700 cursor-pointer"
               >
                 <KeyRound className="size-3.5" />
                 <Copy className="size-3" />
-                <span>{pick('نسخ الكود', 'Copy code')}</span>
+                <span>{h.copyCode}</span>
               </button>
             </div>
 
@@ -463,14 +447,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
               onClick={() => {
                 setShowInviteModal(false);
                 setInviteEmail('');
-                onShowToast(
-                  pick('تم إرسال الدعوة لفريق العمل', 'Workspace invite sent')
-                );
+                onShowToast(h.inviteSentToast);
               }}
               className="w-full h-11 rounded-xl bg-[var(--phone-accent)] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Send className="size-4" />
-              <span>{pick('إرسال الدعوة', 'Send invite')}</span>
+              <span>{h.sendInvite}</span>
             </button>
           </div>
         </div>

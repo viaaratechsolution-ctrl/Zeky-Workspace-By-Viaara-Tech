@@ -13,10 +13,14 @@ export type TaskStatusFilter = 'all' | 'in-progress' | 'completed' | 'pending';
 export type PerformancePeriod = 'all' | 'today' | 'week' | 'month';
 export type TaskTypeMode = 'task' | 'appointment' | 'todo';
 
-export interface BilingualText {
+export interface LocalizedText {
   ar: string;
   en: string;
+  fr?: string;
+  es?: string;
 }
+
+export type BilingualText = LocalizedText;
 
 export type IndustryIconKey =
   | 'building2'

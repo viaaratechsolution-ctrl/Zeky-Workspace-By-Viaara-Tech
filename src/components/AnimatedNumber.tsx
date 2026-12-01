@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getIntlLocale } from '../i18n/types';
 import { useMotionProfile } from '../utils/motion';
 
 interface AnimatedNumberProps {
@@ -92,7 +93,7 @@ export const AnimatedNumber: React.FC<AnimatedNumberProps> = React.memo(
 
     const factor = Math.pow(10, decimals);
     const rounded = Math.round(display * factor) / factor;
-    const formatted = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    const formatted = new Intl.NumberFormat(getIntlLocale(lang), {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(rounded);

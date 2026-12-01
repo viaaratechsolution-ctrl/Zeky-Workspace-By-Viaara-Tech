@@ -8,37 +8,28 @@ interface QrCodeCardProps {
 }
 
 const QrCodeCard: React.FC<QrCodeCardProps> = ({ androidUrl, iosUrl }) => {
-  const { lang, pick } = useLanguage();
+  const { lang, t } = useLanguage();
+  const qr = t.getApp.qr;
 
   return (
     <div className="viaara-card mx-auto inline-flex max-w-[640px] items-center gap-6 p-5 text-start">
       <div className="flex items-start gap-4 shrink-0">
         <div className="flex flex-col items-center gap-1.5">
-          <QrCodeSvg
-            value={androidUrl}
-            size={112}
-            label={pick('رمز QR لتطبيق Zeky على Google Play', 'QR code for Zeky on Google Play')}
-          />
+          <QrCodeSvg value={androidUrl} size={112} label={qr.androidAria} />
           <span className="text-[12px] font-semibold text-muted-foreground">
-            {pick('أندرويد', 'Android')}
+            {qr.androidCaption}
           </span>
         </div>
         <div className="flex flex-col items-center gap-1.5">
-          <QrCodeSvg
-            value={iosUrl}
-            size={112}
-            label={pick('رمز QR لتطبيق Zeky على App Store', 'QR code for Zeky on App Store')}
-          />
+          <QrCodeSvg value={iosUrl} size={112} label={qr.iosAria} />
           <span className="text-[12px] font-semibold text-muted-foreground">
-            <bdi dir="ltr">iOS</bdi>
+            <bdi dir="ltr">{qr.iosCaption}</bdi>
           </span>
         </div>
       </div>
 
       <div className="max-w-[240px] space-y-1.5">
-        <p className="text-[14px] font-bold text-foreground leading-snug">
-          {pick('امسح الرمز للتحميل', 'Scan to download')}
-        </p>
+        <p className="text-[14px] font-bold text-foreground leading-snug">{qr.heading}</p>
         <p className="text-[13px] text-muted-foreground leading-relaxed">
           {lang === 'ar' ? (
             <>
@@ -46,7 +37,7 @@ const QrCodeCard: React.FC<QrCodeCardProps> = ({ androidUrl, iosUrl }) => {
               <bdi dir="ltr">App Store</bdi>.
             </>
           ) : (
-            'Point your camera to open Google Play or the App Store.'
+            qr.desc
           )}
         </p>
       </div>

@@ -4,7 +4,6 @@ import { AmbientBackground } from '../components/AmbientBackground';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { IndustryMarquee } from '../components/IndustryMarquee';
 import { Reveal } from '../components/Reveal';
-import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
 import { INDUSTRY_ICONS } from '../utils/icons';
 import { useMotionProfile } from '../utils/motion';
@@ -23,7 +22,7 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, transitionSlug }) => {
-  const { lang, isRtl, pick } = useLanguage();
+  const { lang, isRtl, t, summaries } = useLanguage();
   const { isLiteMode, hasFinePointer } = useMotionProfile();
   const DirectionalArrow = isRtl ? ArrowLeft : ArrowRight;
   const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
@@ -70,21 +69,16 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
             style={{ animationDelay: '0ms' }}
           >
             <Sparkles className="size-4 shrink-0" />
-            <span>
-              {pick(
-                'منصة واحدة تتكيّف مع تشغيل 9 قطاعات أعمال في مصر',
-                'One Workspace App Built to Adapt to Any Industry'
-              )}
-            </span>
+            <span>{t.home.heroBadge}</span>
           </p>
 
           <h1
             className="hero-enter mx-auto mt-4 max-w-4xl text-balance text-[length:var(--text-hero)] font-bold leading-[1.15] text-foreground"
             style={{ animationDelay: isLiteMode ? '0ms' : '90ms' }}
           >
-            {pick('نظام تشغيل ومهام موحّد', 'A Smart Workspace App That')}{' '}
+            {t.home.heroTitlePrefix}{' '}
             <span className="text-gradient-brand text-gradient-shimmer">
-              {pick('يتشكّل حسب طبيعة عملك.', 'Adapts to Your Industry.')}
+              {t.home.heroTitleHighlight}
             </span>
           </h1>
 
@@ -92,10 +86,7 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
             className="hero-enter mx-auto mt-6 max-w-[65ch] text-[16px] sm:text-[18px] text-muted-foreground"
             style={{ animationDelay: isLiteMode ? '0ms' : '180ms' }}
           >
-            {pick(
-              'اختر قطاعك من البطاقات أدناه لتجربة نموذج تفاعلي حي يعرض المهام الميدانية، الموافقات، محادثة الفريق، ومؤشرات الأداء اللحظية بلغة قطاعك.',
-              'Pick your industry below to launch a live interactive workspace demo with realistic tasks, checklists, team chat, and dynamic Team IQ analytics.'
-            )}
+            {t.home.heroSubtitle}
           </p>
 
           <div
@@ -104,12 +95,12 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
           >
             <a href="#industries" className="btn-primary">
               <Layers className="size-4" />
-              <span>{pick('استكشف القطاعات الـ 9', 'Explore 9 Industries')}</span>
+              <span>{t.home.exploreCta}</span>
               <DirectionalArrow className="size-4" />
             </a>
 
             <a href="#contact" className="btn-secondary">
-              <span>{pick('تواصل مع فريق المبيعات', 'Book a Live Demo')}</span>
+              <span>{t.home.bookCta}</span>
             </a>
           </div>
         </div>
@@ -126,27 +117,22 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
         <div className="viaara-container viaara-section">
           <Reveal className="max-w-2xl mx-auto text-center">
             <p className={`text-[13px] font-semibold text-primary ${labelStyle}`}>
-              {pick('اختر قطاعك للتجربة الحية', 'Interactive Industry Demos')}
+              {t.home.gridKicker}
             </p>
             <h2
               id="industries-heading"
               className="mt-3 text-balance text-[length:var(--text-section)] font-bold leading-[1.2] text-foreground"
             >
-              {pick('نفس القوة التشغيلية،', 'One platform,')}{' '}
-              <span className="text-gradient-brand">
-                {pick('مصممة لتفاصيل 9 قطاعات.', '9 tailored live experiences.')}
-              </span>
+              {t.home.gridTitlePrefix}{' '}
+              <span className="text-gradient-brand">{t.home.gridTitleHighlight}</span>
             </h2>
             <p className="mt-4 max-w-[65ch] mx-auto text-[16px] text-muted-foreground">
-              {pick(
-                'كل بطاقة تفتح تجربة هاتف تفاعلية كاملة بمسميات وسير عمل ومؤشرات حقيقية لقطاعك.',
-                'Each card opens an interactive mobile workspace tailored with real workflows and KPIs.'
-              )}
+              {t.home.gridSubtitle}
             </p>
           </Reveal>
 
           <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch text-start">
-            {INDUSTRY_SUMMARIES.map((industry, idx) => {
+            {summaries.map((industry, idx) => {
               const Icon = INDUSTRY_ICONS[industry.icon];
               return (
                 <Reveal
@@ -180,7 +166,7 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
                         </span>
 
                         <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary">
-                          <span>{pick('تجربة حية', 'Launch Demo')}</span>
+                          <span>{t.home.launchDemo}</span>
                           <DirectionalArrow className="size-4 transition-transform duration-150 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
                         </span>
                       </div>
@@ -194,10 +180,10 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
                           }
                           className="text-[19px] font-bold text-foreground leading-[1.3]"
                         >
-                          {pick(industry.name.ar, industry.name.en)}
+                          {industry.name}
                         </h3>
                         <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
-                          {pick(industry.shortDesc.ar, industry.shortDesc.en)}
+                          {industry.shortDesc}
                         </p>
                       </div>
                     </div>
@@ -206,7 +192,7 @@ export const HomePage: React.FC<HomePageProps> = React.memo(({ onNavigate, trans
                       <span dir="ltr">/{industry.slug}</span>
                       <span className="tabular-nums">
                         <AnimatedNumber value={industry.taskCount} durationMs={800} />{' '}
-                        {pick('مهام جاهزة', 'ready workflows')}
+                        {t.home.readyWorkflows}
                       </span>
                     </div>
                   </a>

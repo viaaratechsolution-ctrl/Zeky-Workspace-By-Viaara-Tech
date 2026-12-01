@@ -41,11 +41,12 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
   onNotificationClick,
   onMarkAllRead,
 }) => {
-  const { isRtl, pick } = useLanguage();
+  const { isRtl, t, pickText } = useLanguage();
   const [showNotifs, setShowNotifs] = useState(false);
 
+  const hd = t.demo.header;
   const unreadCount = notifications.filter((n) => n.unread).length;
-  const workspaceName = pick(industry.workspace.name.ar, industry.workspace.name.en);
+  const workspaceName = pickText(industry.workspace.name);
   const BackArrow = isRtl ? ArrowRight : ArrowLeft;
 
   // 1. TASK DETAILS HEADER
@@ -56,7 +57,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
           <button
             type="button"
             onClick={onBack}
-            aria-label={pick('رجوع', 'Back')}
+            aria-label={hd.backAria}
             className="size-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-200/70 cursor-pointer shrink-0"
           >
             <BackArrow className="size-4.5" />
@@ -76,7 +77,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="min-h-[36px] inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[12px] font-bold bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] border border-[var(--phone-accent-border)]">
             <Check className="size-3.5" />
-            <span>{pick('مهمة', 'Task')}</span>
+            <span>{hd.taskBadge}</span>
           </span>
 
           <button
@@ -84,7 +85,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
             onClick={onEdit}
             className="min-h-[40px] rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 text-[12px] font-bold text-slate-800 hover:bg-slate-200/70 cursor-pointer"
           >
-            {pick('تنفيذ', 'Execute')}
+            {hd.execute}
           </button>
         </div>
       </header>
@@ -98,7 +99,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
         <button
           type="button"
           onClick={onBack}
-          aria-label={pick('رجوع', 'Back')}
+          aria-label={hd.backAria}
           className="size-10 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 cursor-pointer shrink-0"
         >
           <BackArrow className="size-5" />
@@ -120,7 +121,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
           <button
             type="button"
             onClick={onBack}
-            aria-label={pick('رجوع', 'Back')}
+            aria-label={hd.backAria}
             className="size-10 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-100 cursor-pointer shrink-0"
           >
             <BackArrow className="size-5" />
@@ -147,7 +148,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
         <button
           type="button"
           onClick={() => setShowNotifs((v) => !v)}
-          aria-label={pick('الإشعارات', 'Notifications')}
+          aria-label={hd.notificationsAria}
           className="relative size-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer"
         >
           <Bell className="size-[18px]" />
@@ -160,7 +161,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
         <button
           type="button"
           onClick={() => onRefresh?.()}
-          aria-label={pick('تحديث', 'Sync')}
+          aria-label={hd.syncAria}
           className="size-10 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer"
         >
           <RefreshCw className="size-4.5" />
@@ -170,13 +171,11 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
       {showNotifs && (
         <div
           role="dialog"
-          aria-label={pick('التنبيهات', 'Notifications')}
+          aria-label={hd.notificationsTitle}
           className="absolute end-3 top-14 w-[296px] max-w-[calc(100%-24px)] rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 z-50 text-start"
         >
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
-            <span className="text-[13px] font-bold text-slate-900">
-              {pick('التنبيهات', 'Notifications')}
-            </span>
+            <span className="text-[13px] font-bold text-slate-900">{hd.notificationsTitle}</span>
             <button
               type="button"
               onClick={() => {
@@ -185,7 +184,7 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
               }}
               className="text-[12px] font-bold text-[var(--phone-accent)] cursor-pointer"
             >
-              {pick('تحديد كمقروء', 'Mark read')}
+              {hd.markRead}
             </button>
           </div>
           <ul className="space-y-1.5 max-h-56 overflow-y-auto no-scrollbar">
@@ -210,10 +209,10 @@ export const DemoHeader: React.FC<DemoHeaderProps> = React.memo(({
                   />
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold text-slate-900 leading-snug">
-                      {pick(notif.title.ar, notif.title.en)}
+                      {pickText(notif.title)}
                     </span>
                     <span className="block text-[12px] text-slate-500 mt-0.5">
-                      {pick(notif.time.ar, notif.time.en)}
+                      {pickText(notif.time)}
                     </span>
                   </span>
                 </button>

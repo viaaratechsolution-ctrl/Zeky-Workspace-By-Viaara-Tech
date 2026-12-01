@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { formatTemplate } from '../i18n/loadLocale';
 import { formatCurrentClockTime } from '../utils/dates';
 import { TAB_ICONS } from '../utils/icons';
 import { useMotionProfile } from '../utils/motion';
@@ -73,7 +74,7 @@ interface InteractiveDemoWorkspaceProps {
 
 export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> = React.memo(
   ({ industry }) => {
-    const { lang, isRtl, pick } = useLanguage();
+    const { lang, isRtl, t, pickText } = useLanguage();
     const { isLiteMode, prefersReducedMotion } = useMotionProfile();
     const minimalMotion = isLiteMode || prefersReducedMotion;
 
@@ -107,33 +108,77 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
 
     const toastTimerRef = useRef<number | null>(null);
     const replyTimerRef = useRef<number | null>(null);
+    const prevSlugRef = useRef<string>(industry.slug);
 
-    // Reset entire workspace cleanly when switching industry slug
+    // Reset workspace when switching industry slug; refresh localized labels in-place on language change
     useEffect(() => {
-      if (replyTimerRef.current) {
-        window.clearTimeout(replyTimerRef.current);
-        replyTimerRef.current = null;
+      if (prevSlugRef.current !== industry.slug) {
+        prevSlugRef.current = industry.slug;
+        if (replyTimerRef.current) {
+          window.clearTimeout(replyTimerRef.current);
+          replyTimerRef.current = null;
+        }
+        setTasks(hydrateTasks(industry.tasks));
+        setMessages(hydrateMessages(industry));
+        setNotifications(industry.notifications.map((n) => ({ ...n })));
+        setCurrentScreen('home');
+        historyRef.current = [];
+        setDetailTaskId(industry.tasks[0]?.id || '');
+        setMyTaskId(industry.tasks[1]?.id || industry.tasks[0]?.id || '');
+        setActiveGroupId('all');
+        setActiveStatus('all');
+        setCreateDraft(undefined);
+        setToast(null);
+        setReplyIndex(0);
+        setUnreadChatCount(1);
+        setIsColleagueTyping(false);
+        setTabDirection(1);
+        setGuidedProgress({
+          openedTask: false,
+          tickedStep: false,
+          checkedReports: false,
+        });
+        return;
       }
-      setTasks(hydrateTasks(industry.tasks));
-      setMessages(hydrateMessages(industry));
-      setNotifications(industry.notifications.map((n) => ({ ...n })));
-      setCurrentScreen('home');
-      historyRef.current = [];
-      setDetailTaskId(industry.tasks[0]?.id || '');
-      setMyTaskId(industry.tasks[1]?.id || industry.tasks[0]?.id || '');
-      setActiveGroupId('all');
-      setActiveStatus('all');
-      setCreateDraft(undefined);
-      setToast(null);
-      setReplyIndex(0);
-      setUnreadChatCount(1);
-      setIsColleagueTyping(false);
-      setTabDirection(1);
-      setGuidedProgress({
-        openedTask: false,
-        tickedStep: false,
-        checkedReports: false,
-      });
+
+      // Same slug, language overlay updated: refresh localized copy without losing interactive progress
+      const baseTaskMap = new Map(industry.tasks.map((task) => [task.id, task]));
+      setTasks((prev) =>
+        prev.map((task) => {
+          const updated = baseTaskMap.get(task.id);
+          if (!updated) return task;
+          const stepMap = new Map(updated.steps.map((s) => [s.id, s]));
+          const commentMap = new Map((updated.comments || []).map((c) => [c.id, c]));
+          return {
+            ...task,
+            title: updated.title,
+            description: updated.description,
+            entityLabel: updated.entityLabel,
+            locationLabel: updated.locationLabel,
+            steps: task.steps.map((s) => {
+              const nextStep = stepMap.get(s.id);
+              return nextStep ? { ...s, label: nextStep.label } : s;
+            }),
+            notes: task.notes.map((c) => commentMap.get(c.id) ?? c),
+          };
+        })
+      );
+
+      const baseMsgMap = new Map(industry.chat.map((m) => [m.id, m]));
+      setMessages((prev) =>
+        prev.map((m) => {
+          const updated = baseMsgMap.get(m.id);
+          return updated ? { ...m, text: updated.text, time: updated.time } : m;
+        })
+      );
+
+      const baseNotifMap = new Map(industry.notifications.map((n) => [n.id, n]));
+      setNotifications((prev) =>
+        prev.map((n) => {
+          const updated = baseNotifMap.get(n.id);
+          return updated ? { ...n, title: updated.title, time: updated.time } : n;
+        })
+      );
     }, [industry]);
 
     useEffect(() => {
@@ -159,8 +204,8 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
     const navigateTo = useCallback(
       (next: DemoScreenId) => {
         if (next === currentScreen) return;
-        const prevIdx = industry.tabs.findIndex((t) => t.id === currentScreen);
-        const nextIdx = industry.tabs.findIndex((t) => t.id === next);
+        const prevIdx = industry.tabs.findIndex((tab) => tab.id === currentScreen);
+        const nextIdx = industry.tabs.findIndex((tab) => tab.id === next);
         if (prevIdx !== -1 && nextIdx !== -1) {
           setTabDirection(nextIdx >= prevIdx ? 1 : -1);
         }
@@ -214,8 +259,8 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
         tickedStep: false,
         checkedReports: false,
       });
-      showToast(pick('تمت إعادة ضبط التجربة بنجاح', 'Interactive demo reset'));
-    }, [industry, pick, showToast]);
+      showToast(t.demo.toasts.demoReset);
+    }, [industry, showToast, t.demo.toasts.demoReset]);
 
     const teamMap = useMemo(
       () => Object.fromEntries(industry.team.map((m) => [m.id, m])),
@@ -225,12 +270,12 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
     const currentUser = industry.team[0];
 
     const activeDetailTask = useMemo(
-      () => tasks.find((t) => t.id === detailTaskId) || tasks[0],
+      () => tasks.find((task) => task.id === detailTaskId) || tasks[0],
       [tasks, detailTaskId]
     );
 
     const activeMyTask = useMemo(
-      () => tasks.find((t) => t.id === myTaskId) || tasks[0],
+      () => tasks.find((task) => task.id === myTaskId) || tasks[0],
       [tasks, myTaskId]
     );
 
@@ -275,124 +320,128 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
         setGuidedProgress((p) => ({ ...p, tickedStep: true }));
         if (completedTaskNow) {
           showToast(
-            pick('تم إتمام المهمة وتحديث مؤشرات الأداء!', 'Task completed — KPIs updated!'),
-            pick('الأداء', 'Reports'),
+            t.demo.toasts.taskCompletedKpis,
+            t.demo.toasts.reportsAction,
             () => navigateTo('performance')
           );
         } else {
-          showToast(pick('تم تحديث نسبة الإنجاز ومؤشر الأداء', 'Progress & Team IQ updated'));
+          showToast(t.demo.toasts.progressUpdated);
         }
       },
-      [navigateTo, pick, showToast]
+      [navigateTo, showToast, t.demo.toasts]
     );
 
     const handleAddNoteOrComment = useCallback(
       (taskId: string, text: string) => {
-        const timeStr = formatCurrentClockTime(lang);
         setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
+          prev.map((task) =>
+            task.id === taskId
               ? {
-                  ...t,
+                  ...task,
                   notes: [
-                    ...t.notes,
+                    ...task.notes,
                     {
                       id: `note-${Date.now()}`,
                       author: currentUser.name,
-                      text: { ar: text, en: text },
-                      time: { ar: timeStr, en: timeStr },
+                      text: { ar: text, en: text, fr: text, es: text },
+                      time: {
+                        ar: formatCurrentClockTime('ar'),
+                        en: formatCurrentClockTime('en'),
+                        fr: formatCurrentClockTime('fr'),
+                        es: formatCurrentClockTime('es'),
+                      },
                     },
                   ],
                 }
-              : t
+              : task
           )
         );
-        showToast(pick('تمت إضافة الملاحظة', 'Comment added'));
+        showToast(t.demo.toasts.commentAdded);
       },
-      [currentUser.name, lang, pick, showToast]
+      [currentUser.name, showToast, t.demo.toasts.commentAdded]
     );
 
     const handleAddAttachment = useCallback(
       (taskId: string) => {
         setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
+          prev.map((task) =>
+            task.id === taskId
               ? {
-                  ...t,
+                  ...task,
                   attachments: [
-                    ...(t.attachments || []),
+                    ...(task.attachments || []),
                     {
                       id: `att-${Date.now()}`,
-                      name: `Report-${t.refCode}.pdf`,
+                      name: `Report-${task.refCode}.pdf`,
                       type: 'PDF',
                       size: '1.4 MB',
                     },
                   ],
                 }
-              : t
+              : task
           )
         );
-        showToast(pick('تم إرفاق المستند بنجاح', 'Document attached'));
+        showToast(t.demo.toasts.documentAttached);
       },
-      [pick, showToast]
+      [showToast, t.demo.toasts.documentAttached]
     );
 
     const handleToggleReminder = useCallback(
       (taskId: string, kind: 'reminder' | 'alarm') => {
         setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
+          prev.map((task) =>
+            task.id === taskId
               ? {
-                  ...t,
-                  hasReminder: kind === 'reminder' ? !t.hasReminder : t.hasReminder,
-                  hasAlarm: kind === 'alarm' ? !t.hasAlarm : t.hasAlarm,
+                  ...task,
+                  hasReminder: kind === 'reminder' ? !task.hasReminder : task.hasReminder,
+                  hasAlarm: kind === 'alarm' ? !task.hasAlarm : task.hasAlarm,
                 }
-              : t
+              : task
           )
         );
-        showToast(pick('تم تحديث إعدادات التذكير', 'Reminder schedule updated'));
+        showToast(t.demo.toasts.reminderUpdated);
       },
-      [pick, showToast]
+      [showToast, t.demo.toasts.reminderUpdated]
     );
 
     const handleCompleteTask = useCallback(
       (taskId: string) => {
         setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
+          prev.map((task) =>
+            task.id === taskId
               ? {
-                  ...t,
+                  ...task,
                   status: 'completed',
                   progress: 100,
-                  steps: t.steps.map((s) => ({ ...s, done: true })),
+                  steps: task.steps.map((s) => ({ ...s, done: true })),
                 }
-              : t
+              : task
           )
         );
         setGuidedProgress((p) => ({ ...p, tickedStep: true }));
         showToast(
-          pick('تم اعتماد المهمة وإغلاقها بنجاح', 'Task approved & completed'),
-          pick('الأداء', 'Reports'),
+          t.demo.toasts.taskApproved,
+          t.demo.toasts.reportsAction,
           () => navigateTo('performance')
         );
       },
-      [navigateTo, pick, showToast]
+      [navigateTo, showToast, t.demo.toasts]
     );
 
     const handleDeleteTask = useCallback(
       (taskId: string) => {
         if (tasks.length <= 1) {
-          showToast(pick('لا يمكن حذف آخر مهمة في العرض', 'Cannot delete last demo task'));
+          showToast(t.demo.toasts.cannotDeleteLast);
           return;
         }
-        const remaining = tasks.filter((t) => t.id !== taskId);
+        const remaining = tasks.filter((task) => task.id !== taskId);
         setTasks(remaining);
         setDetailTaskId(remaining[0].id);
         setMyTaskId(remaining[0].id);
         navigateTo('tasks');
-        showToast(pick('تم حذف المهمة', 'Task deleted'));
+        showToast(t.demo.toasts.taskDeleted);
       },
-      [navigateTo, pick, showToast, tasks]
+      [navigateTo, showToast, t.demo.toasts, tasks]
     );
 
     const handleCreateTask = useCallback(
@@ -403,7 +452,9 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
         setCreateDraft(undefined);
         setUnreadChatCount((c) => c + 1);
 
-        const timeStr = formatCurrentClockTime(lang);
+        const chatNotice = formatTemplate(t.demo.toasts.newTaskChatTemplate, {
+          title: pickText(newTask.title),
+        });
         setMessages((prev) => [
           ...prev,
           {
@@ -413,27 +464,39 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
             text: {
               ar: `تمت إضافة مهمة جديدة: ${newTask.title.ar}`,
               en: `New task assigned: ${newTask.title.en}`,
+              fr: `Nouvelle tâche assignée : ${newTask.title.fr ?? newTask.title.en}`,
+              es: `Nueva tarea asignada: ${newTask.title.es ?? newTask.title.en}`,
+              [lang]: chatNotice,
             },
             attachedTaskId: newTask.id,
-            time: { ar: timeStr, en: timeStr },
+            time: {
+              ar: formatCurrentClockTime('ar'),
+              en: formatCurrentClockTime('en'),
+              fr: formatCurrentClockTime('fr'),
+              es: formatCurrentClockTime('es'),
+            },
           },
         ]);
 
         navigateTo('task-details');
-        showToast(pick('تم إنشاء المهمة وإرسالها للقناة', 'Task created & posted to chat'));
+        showToast(t.demo.toasts.taskCreatedChat);
       },
-      [currentUser.id, lang, navigateTo, pick, showToast]
+      [currentUser.id, lang, navigateTo, pickText, showToast, t.demo.toasts]
     );
 
     const handleSendChatMessage = useCallback(
       (text: string) => {
-        const timeStr = formatCurrentClockTime(lang);
         const userMsg: RuntimeMessage = {
           id: `msg-${Date.now()}`,
           senderId: currentUser.id,
           isSelf: true,
-          text: { ar: text, en: text },
-          time: { ar: timeStr, en: timeStr },
+          text: { ar: text, en: text, fr: text, es: text },
+          time: {
+            ar: formatCurrentClockTime('ar'),
+            en: formatCurrentClockTime('en'),
+            fr: formatCurrentClockTime('fr'),
+            es: formatCurrentClockTime('es'),
+          },
         };
         setMessages((prev) => [...prev, userMsg]);
 
@@ -456,7 +519,12 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                   senderId: reply.senderId,
                   isSelf: false,
                   text: reply.text,
-                  time: { ar: formatCurrentClockTime('ar'), en: formatCurrentClockTime('en') },
+                  time: {
+                    ar: formatCurrentClockTime('ar'),
+                    en: formatCurrentClockTime('en'),
+                    fr: formatCurrentClockTime('fr'),
+                    es: formatCurrentClockTime('es'),
+                  },
                 },
               ]);
             },
@@ -464,12 +532,12 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
           );
         }
       },
-      [currentUser.id, industry.scriptedReplies, lang, minimalMotion, replyIndex]
+      [currentUser.id, industry.scriptedReplies, minimalMotion, replyIndex]
     );
 
     const activeTabIndex = Math.max(
       0,
-      industry.tabs.findIndex((t) => t.id === currentScreen)
+      industry.tabs.findIndex((tab) => tab.id === currentScreen)
     );
     const activeTab = industry.tabs[activeTabIndex] || industry.tabs[0];
 
@@ -497,38 +565,47 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
 
     const handleSimpleToast = useCallback((m: string) => showToast(m), [showToast]);
 
+    const workspaceName = pickText(industry.workspace.name);
+    const workspaceSubtitle = pickText(industry.workspace.subtitle);
+
     const headerTitleMap = useMemo<Record<DemoScreenId, { title: string; subtitle: string }>>(
       () => ({
         home: {
-          title: pick(industry.workspace.name.ar, industry.workspace.name.en),
-          subtitle: pick(industry.workspace.subtitle.ar, industry.workspace.subtitle.en),
+          title: workspaceName,
+          subtitle: workspaceSubtitle,
         },
         tasks: {
-          title: pick('المهام اليومية', 'Tasks'),
-          subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+          title: t.demo.screens.tasksTitle,
+          subtitle: workspaceName,
         },
         'task-details': {
-          title: pick('تفاصيل المهمة', 'Task Details'),
+          title: t.demo.screens.taskDetailsTitle,
           subtitle: activeDetailTask?.refCode || '',
         },
         'create-task': {
-          title: pick('مهمة جديدة', 'New task'),
-          subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+          title: t.demo.screens.createTaskTitle,
+          subtitle: workspaceName,
         },
         'my-task': {
-          title: pick('مهامي', 'My Tasks'),
+          title: t.demo.screens.myTaskTitle,
           subtitle: activeMyTask?.refCode || '',
         },
         'team-chat': {
-          title: pick('محادثة الفريق', 'Team Chat'),
-          subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+          title: t.demo.screens.teamChatTitle,
+          subtitle: workspaceName,
         },
         performance: {
-          title: pick('تقارير الأداء', 'Performance'),
-          subtitle: pick(industry.workspace.name.ar, industry.workspace.name.en),
+          title: t.demo.screens.performanceTitle,
+          subtitle: workspaceName,
         },
       }),
-      [activeDetailTask?.refCode, activeMyTask?.refCode, industry.workspace, pick]
+      [
+        activeDetailTask?.refCode,
+        activeMyTask?.refCode,
+        workspaceName,
+        workspaceSubtitle,
+        t.demo.screens,
+      ]
     );
 
     const screenBody = (
@@ -629,7 +706,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                 lang === 'en' ? 'uppercase tracking-wider' : ''
               }`}
             >
-              {pick('جرّب بنفسك الآن', 'Try it yourself')}
+              {t.industryPage.tryItYourself}
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -660,7 +737,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                     >
                       {isDone ? <Check className="size-3.5 stroke-[2.5] check-pop" /> : idx + 1}
                     </span>
-                    <span>{pick(step.ar, step.en)}</span>
+                    <span>{pickText(step)}</span>
                   </button>
                 );
               })}
@@ -689,9 +766,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                       title={headerTitleMap[currentScreen].title}
                       subtitle={headerTitleMap[currentScreen].subtitle}
                       onBack={handleBack}
-                      onRefresh={() =>
-                        showToast(pick('تم تحديث البيانات لحظياً', 'Workspace synced'))
-                      }
+                      onRefresh={() => showToast(t.demo.toasts.workspaceSynced)}
                       onEdit={handleGoToExecution}
                       industry={industry}
                       currentUser={currentUser}
@@ -704,7 +779,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                       }}
                       onMarkAllRead={() => {
                         setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-                        showToast(pick('تم تحديد كل الإشعارات كمقروءة', 'All marked as read'));
+                        showToast(t.demo.toasts.allMarkedRead);
                       }}
                     />
                   )
@@ -758,7 +833,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                   <button
                     type="button"
                     onClick={handlePrevStep}
-                    aria-label={pick('الشاشة السابقة', 'Previous screen')}
+                    aria-label={t.industryPage.prevScreenAria}
                     className="size-11 rounded-[var(--radius-md)] border border-[var(--border)] flex items-center justify-center text-muted-foreground hover:text-primary hover:border-[var(--border-accent)] transition-colors duration-150 cursor-pointer shrink-0"
                   >
                     {isRtl ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
@@ -771,10 +846,10 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                         <span className="text-muted-foreground" aria-hidden="true">
                           ·
                         </span>{' '}
-                        {pick(activeTab.title.ar, activeTab.title.en)}
+                        {pickText(activeTab.title)}
                       </p>
                       <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                        {pick(activeTab.description.ar, activeTab.description.en)}
+                        {pickText(activeTab.description)}
                       </p>
                     </div>
                   ) : (
@@ -792,10 +867,10 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                           <span className="text-muted-foreground" aria-hidden="true">
                             ·
                           </span>{' '}
-                          {pick(activeTab.title.ar, activeTab.title.en)}
+                          {pickText(activeTab.title)}
                         </p>
                         <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                          {pick(activeTab.description.ar, activeTab.description.en)}
+                          {pickText(activeTab.description)}
                         </p>
                       </motion.div>
                     </AnimatePresence>
@@ -804,7 +879,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    aria-label={pick('الشاشة التالية', 'Next screen')}
+                    aria-label={t.industryPage.nextScreenAria}
                     className="size-11 rounded-[var(--radius-md)] border border-[var(--border)] flex items-center justify-center text-muted-foreground hover:text-primary hover:border-[var(--border-accent)] transition-colors duration-150 cursor-pointer shrink-0"
                   >
                     {isRtl ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
@@ -820,7 +895,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-card px-4 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-[var(--border-hover)] transition-colors duration-150 cursor-pointer"
                 >
                   <RotateCcw className="size-4" />
-                  <span>{pick('إعادة ضبط البيانات', 'Reset Demo')}</span>
+                  <span>{t.industryPage.resetDemo}</span>
                 </button>
 
                 <button
@@ -831,12 +906,12 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                   {isFullscreen ? (
                     <>
                       <Minimize2 className="size-4" />
-                      <span>{pick('حجم قياسي', 'Compact Phone')}</span>
+                      <span>{t.industryPage.compactPhone}</span>
                     </>
                   ) : (
                     <>
                       <Maximize2 className="size-4" />
-                      <span>{pick('تكبير الهاتف', 'Expand Phone')}</span>
+                      <span>{t.industryPage.expandPhone}</span>
                     </>
                   )}
                 </button>
@@ -847,7 +922,7 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
             <div className="order-1 min-[1025px]:order-2 w-full min-w-0 space-y-3 text-start">
               <div
                 role="tablist"
-                aria-label={pick('شاشات التطبيق السبع', 'Seven app screens')}
+                aria-label={t.industryPage.sevenScreensAria}
                 className="flex gap-3 overflow-x-auto touch-scroll-x no-scrollbar pb-2 min-[1025px]:flex-col min-[1025px]:overflow-visible min-[1025px]:pb-0"
               >
                 {industry.tabs.map((tab, tabIdx) => {
@@ -908,11 +983,11 @@ export const InteractiveDemoWorkspace: React.FC<InteractiveDemoWorkspaceProps> =
                             {tab.num}
                           </span>
                           <span className="text-[15px] font-bold text-foreground leading-snug">
-                            {pick(tab.title.ar, tab.title.en)}
+                            {pickText(tab.title)}
                           </span>
                         </span>
                         <span className="mt-1 block text-[13px] leading-relaxed text-muted-foreground">
-                          {pick(tab.description.ar, tab.description.en)}
+                          {pickText(tab.description)}
                         </span>
                       </span>
                     </button>

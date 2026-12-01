@@ -28,7 +28,7 @@ interface IndustryPageProps {
 
 export const IndustryPage: React.FC<IndustryPageProps> = React.memo(
   ({ industry, onNavigate, transitionSlug }) => {
-    const { lang, pick } = useLanguage();
+    const { lang, pickText } = useLanguage();
     const { isLiteMode } = useMotionProfile();
     const Icon = INDUSTRY_ICONS[industry.icon];
     const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
@@ -50,6 +50,8 @@ export const IndustryPage: React.FC<IndustryPageProps> = React.memo(
       observer.observe(el);
       return () => observer.disconnect();
     }, [isLiteMode]);
+
+    const industryName = pickText(industry.name);
 
     return (
       <div key={industry.slug} className="pt-16">
@@ -88,13 +90,11 @@ export const IndustryPage: React.FC<IndustryPageProps> = React.memo(
                 >
                   <Icon className="size-4 shrink-0" />
                 </span>
-                <span>{pick(industry.hero.label.ar, industry.hero.label.en)}</span>
+                <span>{pickText(industry.hero.label)}</span>
                 <span className="text-muted-foreground opacity-50" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-muted-foreground">
-                  {pick(industry.name.ar, industry.name.en)}
-                </span>
+                <span className="text-muted-foreground">{industryName}</span>
               </p>
 
               <h1
@@ -107,9 +107,9 @@ export const IndustryPage: React.FC<IndustryPageProps> = React.memo(
                     : {}),
                 }}
               >
-                {pick(industry.hero.title.ar, industry.hero.title.en)}{' '}
+                {pickText(industry.hero.title)}{' '}
                 <span className="text-gradient-industry text-gradient-shimmer">
-                  {pick(industry.hero.highlight.ar, industry.hero.highlight.en)}
+                  {pickText(industry.hero.highlight)}
                 </span>
               </h1>
 
@@ -117,7 +117,7 @@ export const IndustryPage: React.FC<IndustryPageProps> = React.memo(
                 className="hero-enter mx-auto mt-4 max-w-[65ch] text-[16px] sm:text-[18px] text-muted-foreground"
                 style={{ animationDelay: isLiteMode ? '0ms' : '120ms' }}
               >
-                {pick(industry.hero.description.ar, industry.hero.description.en)}
+                {pickText(industry.hero.description)}
               </p>
             </div>
 
@@ -139,7 +139,7 @@ export const IndustryPage: React.FC<IndustryPageProps> = React.memo(
 
         {/* Tailored Industry CTA */}
         <Suspense fallback={<SectionFallback />}>
-          <CtaSection altSurface industryName={pick(industry.name.ar, industry.name.en)} />
+          <CtaSection altSurface industryName={industryName} />
         </Suspense>
 
         {/* Compact Team Section above Footer */}

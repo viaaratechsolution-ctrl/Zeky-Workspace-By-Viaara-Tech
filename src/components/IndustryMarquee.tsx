@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
 import { INDUSTRY_ICONS } from '../utils/icons';
 import { useMotionProfile } from '../utils/motion';
@@ -9,7 +8,7 @@ interface IndustryMarqueeProps {
 }
 
 export const IndustryMarquee: React.FC<IndustryMarqueeProps> = React.memo(({ onNavigate }) => {
-  const { pick } = useLanguage();
+  const { t, summaries } = useLanguage();
   const { isLiteMode, prefersReducedMotion } = useMotionProfile();
   const isStatic = isLiteMode || prefersReducedMotion;
 
@@ -54,12 +53,12 @@ export const IndustryMarquee: React.FC<IndustryMarqueeProps> = React.memo(({ onN
   if (isStatic) {
     return (
       <div
-        aria-label={pick('شريط القطاعات المدعومة', 'Supported industries strip')}
+        aria-label={t.home.marqueeAria}
         className="relative border-t border-[var(--border)] bg-[var(--card-subtle)] py-3"
       >
         <div className="viaara-container flex items-center gap-2.5 overflow-x-auto touch-scroll-x no-scrollbar">
-          {INDUSTRY_SUMMARIES.map((ind) =>
-            renderItem(ind.slug, ind.icon, pick(ind.name.ar, ind.name.en), 'static')
+          {summaries.map((ind) =>
+            renderItem(ind.slug, ind.icon, ind.name, 'static')
           )}
         </div>
       </div>
@@ -70,16 +69,16 @@ export const IndustryMarquee: React.FC<IndustryMarqueeProps> = React.memo(({ onN
     <div
       ref={wrapperRef}
       data-ambient-paused={inView ? 'false' : 'true'}
-      aria-label={pick('شريط القطاعات المدعومة', 'Supported industries strip')}
+      aria-label={t.home.marqueeAria}
       className="marquee-wrapper relative overflow-hidden border-t border-[var(--border)] bg-[var(--card-subtle)] py-3"
     >
       <div className="marquee-track flex items-center gap-3 motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:w-full motion-reduce:px-4">
-        {INDUSTRY_SUMMARIES.map((ind) =>
-          renderItem(ind.slug, ind.icon, pick(ind.name.ar, ind.name.en), 'a')
+        {summaries.map((ind) =>
+          renderItem(ind.slug, ind.icon, ind.name, 'a')
         )}
         <div className="flex items-center gap-3 motion-reduce:hidden" aria-hidden="true">
-          {INDUSTRY_SUMMARIES.map((ind) =>
-            renderItem(ind.slug, ind.icon, pick(ind.name.ar, ind.name.en), 'b')
+          {summaries.map((ind) =>
+            renderItem(ind.slug, ind.icon, ind.name, 'b')
           )}
         </div>
       </div>

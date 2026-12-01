@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, LayoutGrid, Menu, Moon, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useTheme } from '../theme/ThemeContext';
 import { INDUSTRY_ICONS } from '../utils/icons';
 import { scrollToSectionWithHighlight, useMotionProfile } from '../utils/motion';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface NavbarProps {
   currentPath: string;
@@ -13,7 +13,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNavigate }) => {
-  const { lang, setLang, pick } = useLanguage();
+  const { t, summaries } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const { prefersReducedMotion, isLiteMode } = useMotionProfile();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -25,8 +25,8 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
 
   const isHome = currentPath === '/';
   const activeIndustry = useMemo(
-    () => INDUSTRY_SUMMARIES.find((ind) => `/${ind.slug}` === currentPath),
-    [currentPath]
+    () => summaries.find((ind) => `/${ind.slug}` === currentPath),
+    [summaries, currentPath]
   );
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
       {
         id: 'overview',
         href: '/',
-        label: pick('الرئيسية', 'Overview'),
+        label: t.nav.overview,
         isActive: isHome && !activeHash,
       },
     ];
@@ -107,52 +107,52 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
       items.push({
         id: 'about',
         href: '#about',
-        label: pick('عن فيارا تك', 'About'),
+        label: t.nav.about,
         isActive: activeHash === '#about',
       });
     }
     items.push({
       id: 'workflow',
       href: '#workflow',
-      label: pick('كيف يعمل', 'How it works'),
+      label: t.nav.howItWorks,
       isActive: activeHash === '#workflow',
     });
     items.push({
       id: 'get-app',
       href: '#get-app',
-      label: pick('حمّل التطبيق', 'Download'),
+      label: t.nav.download,
       isActive: activeHash === '#get-app',
     });
     if (isHome) {
       items.push({
         id: 'team',
         href: '#team',
-        label: pick('فريق العمل', 'Team'),
+        label: t.nav.team,
         isActive: activeHash === '#team',
       });
     } else {
       items.push({
         id: 'demo',
         href: '#demo',
-        label: pick('التجربة الحية', 'Live Demo'),
+        label: t.nav.liveDemo,
         isActive: activeHash === '#demo' || !activeHash,
       });
     }
     return items;
-  }, [isHome, activeHash, pick]);
+  }, [isHome, activeHash, t.nav]);
 
   const activeNavId =
     hoveredNavId ?? navItems.find((item) => item.isActive)?.id ?? navItems[0]?.id;
 
   const mobileLinks = useMemo(
     () => [
-      { href: '/', label: pick('جميع القطاعات', 'All Industries') },
-      ...(isHome ? [{ href: '#about', label: pick('عن فيارا تك', 'About Viaara Tech') }] : []),
-      { href: '#workflow', label: pick('كيف يعمل', 'How it works') },
-      ...(isHome ? [{ href: '#team', label: pick('فريق العمل', 'Team') }] : []),
-      { href: '#get-app', label: pick('حمّل التطبيق', 'Download') },
+      { href: '/', label: t.nav.allIndustries },
+      ...(isHome ? [{ href: '#about', label: t.nav.about }] : []),
+      { href: '#workflow', label: t.nav.howItWorks },
+      ...(isHome ? [{ href: '#team', label: t.nav.team }] : []),
+      { href: '#get-app', label: t.nav.download },
     ],
-    [isHome, pick]
+    [isHome, t.nav]
   );
 
   const headerScrolledClass = scrolled
@@ -169,12 +169,12 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
     <header
       className={`vt-header fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200 ease-out ${headerScrolledClass}`}
     >
-      <div className="viaara-container flex h-16 items-center justify-between gap-4">
+      <div className="viaara-container flex h-16 items-center justify-between gap-2 sm:gap-4">
         {/* Brand Logo (above-the-fold priority image) */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
-          aria-label={pick('فيارا تك — الرئيسية', 'Viaara Tech Home')}
+          aria-label={t.nav.homeAria}
           className="flex items-center shrink-0 rounded-[var(--radius-sm)]"
         >
           <picture>
@@ -189,18 +189,18 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
               height={59}
               fetchPriority="high"
               decoding="async"
-              className="brand-logo-img h-9 w-auto object-contain"
+              className="brand-logo-img h-8 sm:h-9 w-auto object-contain"
             />
           </picture>
         </a>
 
         {/* Primary Single-Line Text Navigation + Industry Switcher */}
-        <div className="hidden lg:flex items-center gap-6">
+        <div className="hidden lg:flex items-center gap-5 xl:gap-6">
           <nav
-            aria-label={pick('التنقل الرئيسي', 'Main navigation')}
+            aria-label={t.nav.mainNavAria}
             onMouseLeave={() => setHoveredNavId(null)}
           >
-            <ul className="flex items-center gap-6 text-[14px]">
+            <ul className="flex items-center gap-5 xl:gap-6 text-[14px]">
               {navItems.map((item) => {
                 const showIndicator = activeNavId === item.id;
                 return (
@@ -247,10 +247,8 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
               }`}
             >
               <LayoutGrid className="size-4 text-primary shrink-0" />
-              <span>
-                {activeIndustry
-                  ? pick(activeIndustry.name.ar, activeIndustry.name.en)
-                  : pick('القطاعات', 'Industries')}
+              <span className="max-w-[160px] truncate">
+                {activeIndustry ? activeIndustry.name : t.nav.industries}
               </span>
               <ChevronDown
                 className={`size-4 text-muted-foreground transition-transform duration-200 ${
@@ -263,7 +261,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
               {switcherOpen && (
                 <motion.div
                   role="menu"
-                  aria-label={pick('قائمة القطاعات', 'Industries menu')}
+                  aria-label={t.nav.industriesMenuAria}
                   initial={{ opacity: 0, scale: 0.96, y: -6 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: -4 }}
@@ -280,11 +278,11 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
                         : 'text-foreground hover:bg-[var(--surface-hover)]'
                     }`}
                   >
-                    <span>{pick('جميع القطاعات الـ 9', 'All 9 Industries')}</span>
+                    <span>{t.nav.allNineIndustries}</span>
                   </a>
                   <div className="my-1.5 border-t border-[var(--border)]" />
                   <div className="max-h-72 overflow-y-auto space-y-0.5">
-                    {INDUSTRY_SUMMARIES.map((ind) => {
+                    {summaries.map((ind) => {
                       const Icon = INDUSTRY_ICONS[ind.icon];
                       const selected = activeIndustry?.slug === ind.slug;
                       return (
@@ -300,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
                           }`}
                         >
                           <Icon className="size-4 text-primary shrink-0" />
-                          <span className="truncate">{pick(ind.name.ar, ind.name.en)}</span>
+                          <span className="truncate">{ind.name}</span>
                         </a>
                       );
                     })}
@@ -312,21 +310,13 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={
-              theme === 'dark'
-                ? pick('التبديل إلى الوضع الفاتح', 'Switch to light mode')
-                : pick('التبديل إلى الوضع الداكن', 'Switch to dark mode')
-            }
+            aria-label={theme === 'dark' ? t.nav.switchToLight : t.nav.switchToDark}
             aria-pressed={theme === 'light'}
-            title={
-              theme === 'dark'
-                ? pick('الوضع الفاتح', 'Light mode')
-                : pick('الوضع الداكن', 'Dark mode')
-            }
+            title={theme === 'dark' ? t.nav.lightMode : t.nav.darkMode}
             className="relative grid size-11 place-items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-card text-foreground transition-colors duration-150 hover:border-[var(--border-hover)] hover:bg-[var(--surface-hover)] cursor-pointer shrink-0 overflow-hidden"
           >
             <Sun
@@ -347,46 +337,22 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
             />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-            aria-label={pick('تبديل اللغة إلى الإنجليزية', 'Switch language to Arabic')}
-            aria-pressed={lang === 'en'}
-            dir="ltr"
-            className="min-h-[44px] inline-flex items-center justify-center gap-1 rounded-[var(--radius-md)] border border-[var(--border)] bg-card px-2.5 py-1.5 text-[13px] font-semibold transition-colors duration-150 hover:border-[var(--border-hover)] cursor-pointer shrink-0 whitespace-nowrap"
-          >
-            <span
-              className={`rounded-[8px] px-2 py-1 transition-colors duration-150 ${
-                lang === 'ar' ? 'bg-primary text-primary-foreground font-bold' : 'text-muted-foreground'
-              }`}
-            >
-              عربي
-            </span>
-            <span
-              className={`rounded-[8px] px-2 py-1 transition-colors duration-150 ${
-                lang === 'en' ? 'bg-primary text-primary-foreground font-bold' : 'text-muted-foreground'
-              }`}
-            >
-              EN
-            </span>
-          </button>
+          <LanguageSwitcher activeIndustrySlug={activeIndustry?.slug} />
 
           <a
             href="#contact"
             onClick={(e) => handleLinkClick(e, '#contact')}
             className="btn-primary !hidden md:!inline-flex !h-11 !px-5 !text-[13px]"
           >
-            {pick('احجز عرضاً', 'Book a Demo')}
+            {t.nav.bookDemo}
           </a>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
-            aria-label={
-              mobileMenuOpen ? pick('إغلاق القائمة', 'Close menu') : pick('فتح القائمة', 'Open menu')
-            }
-            className="grid size-11 place-items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-card lg:hidden text-foreground cursor-pointer"
+            aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
+            className="grid size-11 place-items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-card lg:hidden text-foreground cursor-pointer shrink-0"
           >
             {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -396,7 +362,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <nav
-          aria-label={pick('قائمة الجوال', 'Mobile navigation')}
+          aria-label={t.nav.mobileNavAria}
           className={`border-t border-[var(--border)] px-4 pb-5 pt-3 lg:hidden ${drawerBgClass} text-start shadow-[var(--shadow-nav)]`}
         >
           <ul className="flex flex-col space-y-1">
@@ -415,10 +381,10 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
 
           <div className="mt-3 pt-3 border-t border-[var(--border)]">
             <p className="px-3 mb-2 text-[13px] font-semibold text-muted-foreground">
-              {pick('اختر القطاع', 'Switch Industry')}
+              {t.nav.switchIndustry}
             </p>
             <div className="grid grid-cols-2 gap-1.5">
-              {INDUSTRY_SUMMARIES.map((ind) => {
+              {summaries.map((ind) => {
                 const Icon = INDUSTRY_ICONS[ind.icon];
                 const selected = activeIndustry?.slug === ind.slug;
                 return (
@@ -433,7 +399,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
                     }`}
                   >
                     <Icon className="size-4 text-primary shrink-0" />
-                    <span className="truncate">{pick(ind.name.ar, ind.name.en)}</span>
+                    <span className="truncate">{ind.name}</span>
                   </a>
                 );
               })}
@@ -446,7 +412,7 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ currentPath, onNaviga
               onClick={(e) => handleLinkClick(e, '#contact')}
               className="btn-primary w-full"
             >
-              {pick('احجز عرضاً تجريبياً', 'Book a Demo')}
+              {t.nav.bookDemo}
             </a>
           </div>
         </nav>

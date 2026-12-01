@@ -9,7 +9,7 @@ import {
 import { motion } from 'motion/react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { formatRelativeDue, getCalendarMonthGrid } from '../../utils/dates';
+import { formatNumberLocale, formatRelativeDue, getCalendarMonthGrid } from '../../utils/dates';
 import { useMotionProfile } from '../../utils/motion';
 import {
   DemoScreenId,
@@ -43,16 +43,18 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
   onOpenTask,
   onOpenCreateTask,
 }) => {
-  const { lang, pick } = useLanguage();
+  const { lang, t, pickText } = useLanguage();
   const { isLiteMode, prefersReducedMotion } = useMotionProfile();
   const minimalMotion = isLiteMode || prefersReducedMotion;
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
+  const ts = t.demo.tasks;
+
   const pendingCount = tasks.filter(
-    (t) => t.status === 'pending' || t.status === 'overdue'
+    (task) => task.status === 'pending' || task.status === 'overdue'
   ).length;
-  const activeCount = tasks.filter((t) => t.status === 'in-progress').length;
-  const doneCount = tasks.filter((t) => t.status === 'completed').length;
+  const activeCount = tasks.filter((task) => task.status === 'in-progress').length;
+  const doneCount = tasks.filter((task) => task.status === 'completed').length;
 
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
@@ -71,43 +73,43 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
   const calendarGrid = useMemo(() => getCalendarMonthGrid(lang), [lang]);
   const taskOffsetsMap = useMemo(() => {
     const map = new Map<number, RuntimeTask[]>();
-    filteredTasks.forEach((t) => {
-      const list = map.get(t.dueOffsetDays) || [];
-      list.push(t);
-      map.set(t.dueOffsetDays, list);
+    filteredTasks.forEach((task) => {
+      const list = map.get(task.dueOffsetDays) || [];
+      list.push(task);
+      map.set(task.dueOffsetDays, list);
     });
     return map;
   }, [filteredTasks]);
 
   const getCategoryLabel = (catId: string) => {
     const found = industry.categories.find((c) => c.id === catId);
-    return found ? pick(found.label.ar, found.label.en) : catId;
+    return found ? pickText(found.label) : catId;
   };
 
   const getPriorityBadge = (priority: RuntimeTask['priority']) => {
     if (priority === 'high') {
       return {
-        label: pick('عاجل', 'High'),
+        label: t.demo.priority.high,
         cls: 'bg-[var(--phone-urgent-bg)] text-[var(--phone-urgent-text)] border border-[var(--phone-urgent-border)]',
       };
     }
     if (priority === 'medium') {
       return {
-        label: pick('متوسط', 'Medium'),
+        label: t.demo.priority.medium,
         cls: 'bg-[var(--phone-warn-bg)] text-[var(--phone-warn-text)] border border-[var(--phone-warn-border)]',
       };
     }
     return {
-      label: pick('عادي', 'Low'),
+      label: t.demo.priority.low,
       cls: 'bg-[var(--phone-accent-soft)] text-[var(--phone-accent)] border border-[var(--phone-accent-border)]',
     };
   };
 
   const statusChips: { id: TaskStatusFilter; label: string }[] = [
-    { id: 'all', label: pick('الكل', 'All') },
-    { id: 'in-progress', label: pick('جاري التنفيذ', 'Active') },
-    { id: 'pending', label: pick('معلق', 'Pending') },
-    { id: 'completed', label: pick('مكتمل', 'Done') },
+    { id: 'all', label: t.demo.statusFilters.all },
+    { id: 'in-progress', label: t.demo.statusFilters.active },
+    { id: 'pending', label: t.demo.statusFilters.pending },
+    { id: 'completed', label: t.demo.statusFilters.done },
   ];
 
   return (
@@ -126,7 +128,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
             }`}
           >
             <List className="size-4" />
-            <span>{pick('قائمة', 'List')}</span>
+            <span>{ts.list}</span>
           </button>
 
           <button
@@ -139,7 +141,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
             }`}
           >
             <CalendarIcon className="size-4" />
-            <span>{pick('تقويم', 'Calendar')}</span>
+            <span>{ts.calendar}</span>
           </button>
         </div>
 
@@ -178,7 +180,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                {pick(group.label.ar, group.label.en)}
+                {pickText(group.label)}
               </button>
             );
           })}
@@ -197,9 +199,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
             <span className="block text-[18px] font-extrabold text-blue-600 tabular-nums">
               <AnimatedNumber value={pendingCount} durationMs={480} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('معلق', 'Pending')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{ts.pending}</span>
           </button>
 
           <button
@@ -212,9 +212,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
             <span className="block text-[18px] font-extrabold text-amber-600 tabular-nums">
               <AnimatedNumber value={activeCount} durationMs={480} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('نشط', 'Active')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{ts.active}</span>
           </button>
 
           <button
@@ -225,9 +223,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
             <span className="block text-[18px] font-extrabold text-[var(--phone-accent)] tabular-nums">
               <AnimatedNumber value={doneCount} durationMs={480} />
             </span>
-            <span className="block text-[12px] text-slate-500 mt-0.5">
-              {pick('مكتمل', 'Done')}
-            </span>
+            <span className="block text-[12px] text-slate-500 mt-0.5">{ts.done}</span>
           </button>
         </div>
 
@@ -241,7 +237,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
                   <ChevronLeft className="size-4" />
                 </span>
                 <span className="rounded-full bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] px-2.5 py-0.5 text-[12px] font-bold">
-                  {pick('اليوم', 'Today')}
+                  {ts.today}
                 </span>
                 <span className="size-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
                   <ChevronRight className="size-4" />
@@ -278,7 +274,9 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
                             : 'text-slate-600'
                     }`}
                   >
-                    <span className="tabular-nums leading-none">{cell.day}</span>
+                    <span className="tabular-nums leading-none">
+                      {cell.day !== null ? formatNumberLocale(cell.day, lang) : ''}
+                    </span>
                   </button>
                 );
               })}
@@ -289,9 +287,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
         {/* Task Cards List */}
         {filteredTasks.length === 0 ? (
           <div className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-6 text-center space-y-2">
-            <p className="text-[14px] font-bold text-slate-900">
-              {pick('لا توجد مهام مطابقة', 'No matching tasks')}
-            </p>
+            <p className="text-[14px] font-bold text-slate-900">{ts.noMatchingTasks}</p>
             <button
               type="button"
               onClick={() => {
@@ -300,13 +296,14 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
               }}
               className="min-h-[40px] rounded-xl bg-[var(--phone-accent-soft)] border border-[var(--phone-accent-border)] text-[var(--phone-accent)] px-4 py-1.5 text-[12px] font-bold cursor-pointer"
             >
-              {pick('عرض كل المهام', 'Show all tasks')}
+              {ts.showAllTasks}
             </button>
           </div>
         ) : (
           <div className="space-y-2.5">
             {filteredTasks.map((task, idx) => {
               const assignee = teamMap[task.assigneeId];
+              const assigneeName = assignee ? pickText(assignee.name) : '';
               const prio = getPriorityBadge(task.priority);
               const due = formatRelativeDue(task.dueOffsetDays, lang);
 
@@ -322,16 +319,16 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
                       </span>
                     </div>
                     <span className="text-[12px] font-bold tabular-nums text-[var(--phone-accent)] shrink-0">
-                      {task.progress}%
+                      {formatNumberLocale(task.progress, lang)}%
                     </span>
                   </div>
 
                   <div>
                     <h4 className="text-[14px] font-bold text-slate-900 leading-snug">
-                      {pick(task.title.ar, task.title.en)}
+                      {pickText(task.title)}
                     </h4>
                     <p className="text-[12px] text-slate-500 mt-1 truncate">
-                      {pick(task.locationLabel.ar, task.locationLabel.en)} · {task.unitOrItemCode}
+                      {pickText(task.locationLabel)} · {task.unitOrItemCode}
                     </p>
                   </div>
 
@@ -340,7 +337,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
                       {assignee?.avatar ? (
                         <img
                           src={assignee.avatar}
-                          alt={pick(assignee.name.ar, assignee.name.en)}
+                          alt={assigneeName}
                           width={24}
                           height={24}
                           loading="lazy"
@@ -353,7 +350,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
                         </span>
                       )}
                       <span className="font-semibold whitespace-nowrap truncate">
-                        {assignee ? pick(assignee.name.ar, assignee.name.en) : ''}
+                        {assigneeName}
                       </span>
                     </span>
                     <span
@@ -402,7 +399,7 @@ export const TasksScreen: React.FC<TasksScreenProps> = React.memo(({
       <button
         type="button"
         onClick={onOpenCreateTask}
-        aria-label={pick('مهمة جديدة', 'New task')}
+        aria-label={ts.newTaskAria}
         className={`${minimalMotion ? '' : 'fab-pulse-once '}absolute bottom-3 end-3 z-20 size-12 rounded-2xl bg-[var(--phone-accent)] text-white shadow-lg flex items-center justify-center transition hover:scale-105 cursor-pointer`}
       >
         <Plus className="size-6 stroke-[2.5]" />

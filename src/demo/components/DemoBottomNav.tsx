@@ -1,6 +1,7 @@
 import React from 'react';
 import { BarChart3, ClipboardList, Home, MessageSquare } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatNumberLocale } from '../../utils/dates';
 import { DemoScreenId } from '../demoTypes';
 
 interface DemoBottomNavProps {
@@ -14,7 +15,8 @@ export const DemoBottomNav: React.FC<DemoBottomNavProps> = React.memo(({
   onSelect,
   unreadChatCount = 0,
 }) => {
-  const { pick } = useLanguage();
+  const { lang, t } = useLanguage();
+  const bn = t.demo.bottomNav;
 
   const resolvedTab: 'home' | 'tasks' | 'team-chat' | 'performance' =
     activeScreen === 'tasks' ||
@@ -36,30 +38,30 @@ export const DemoBottomNav: React.FC<DemoBottomNavProps> = React.memo(({
   }[] = [
     {
       id: 'home',
-      label: pick('الرئيسية', 'Home'),
+      label: bn.home,
       icon: Home,
     },
     {
       id: 'tasks',
-      label: pick('المهام', 'Tasks'),
+      label: bn.tasks,
       icon: ClipboardList,
     },
     {
       id: 'team-chat',
-      label: pick('المحادثة', 'Chat'),
+      label: bn.chat,
       icon: MessageSquare,
       badge: unreadChatCount,
     },
     {
       id: 'performance',
-      label: pick('الأداء', 'Performance'),
+      label: bn.performance,
       icon: BarChart3,
     },
   ];
 
   return (
     <nav
-      aria-label={pick('شريط التنقل السفلي للتطبيق', 'App bottom navigation')}
+      aria-label={bn.aria}
       className="shrink-0 z-30 bg-[var(--phone-surface)] border-t border-[var(--phone-border)] grid grid-cols-4 items-center px-1.5 py-1"
     >
       {items.map((item) => {
@@ -80,8 +82,8 @@ export const DemoBottomNav: React.FC<DemoBottomNavProps> = React.memo(({
             <span className="relative inline-flex items-center justify-center">
               <Icon className="size-[18px] stroke-[2]" />
               {item.badge && item.badge > 0 ? (
-                <span className="absolute -top-1 -end-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[12px] font-bold flex items-center justify-center leading-none">
-                  {item.badge}
+                <span className="absolute -top-1 -end-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[12px] font-bold flex items-center justify-center leading-none tabular-nums">
+                  {formatNumberLocale(item.badge, lang)}
                 </span>
               ) : null}
             </span>

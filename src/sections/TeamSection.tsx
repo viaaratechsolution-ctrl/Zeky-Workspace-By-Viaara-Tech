@@ -49,13 +49,22 @@ const TeamPhoto: React.FC<TeamPhotoProps> = React.memo(
 
 export const TeamSection: React.FC<TeamSectionProps> = React.memo(
   ({ variant = 'full', altSurface = false }) => {
-    const { lang, isRtl, t, pick } = useLanguage();
+    const { lang, isRtl, t, pickText } = useLanguage();
     const { isLiteMode } = useMotionProfile();
     const teamT = t.teamSection;
     const [activeCompactId, setActiveCompactId] = useState<string | null>(null);
     const scrollerRef = useRef<HTMLDivElement | null>(null);
 
     const roleBadgeTypography = lang === 'en' ? 'uppercase tracking-wider' : '';
+
+    const getMemberCopy = (member: (typeof VIAARA_TEAM)[number]) => {
+      const tr = teamT.members?.[member.id];
+      return {
+        name: tr?.name ?? pickText(member.name),
+        role: tr?.role ?? pickText(member.role),
+        description: tr?.description ?? pickText(member.description),
+      };
+    };
 
     const handleCarouselScroll = (dir: 'prev' | 'next') => {
       const el = scrollerRef.current;
@@ -67,10 +76,11 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
 
     if (variant === 'compact') {
       const activeMember = VIAARA_TEAM.find((m) => m.id === activeCompactId);
+      const activeCopy = activeMember ? getMemberCopy(activeMember) : null;
 
       return (
         <section
-          aria-label={pick('فريق فيارا تك', 'Viaara Tech Team')}
+          aria-label={teamT.sectionAria}
           className={`section-divider-glow section-cv ${
             altSurface ? 'section-surface-alt' : ''
           }`}
@@ -78,14 +88,14 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
           <div className="viaara-container py-12">
             <div className="flex items-center justify-between gap-4">
               <p className={`text-[13px] font-semibold text-muted-foreground ${roleBadgeTypography}`}>
-                {pick('فريق الهندسة والتصميم في فيارا تك', 'Engineered & Designed by Viaara Tech')}
+                {teamT.compactTitle}
               </p>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleCarouselScroll('prev')}
-                  aria-label={pick('الأعضاء السابقون', 'Scroll team previous')}
+                  aria-label={teamT.prevAria}
                   className="size-11 rounded-[var(--radius-md)] border border-[var(--border)] bg-card flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-[var(--border-hover)] hover:scale-105 active:scale-95 transition-all duration-150 cursor-pointer"
                 >
                   {isRtl ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
@@ -93,7 +103,7 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
                 <button
                   type="button"
                   onClick={() => handleCarouselScroll('next')}
-                  aria-label={pick('الأعضاء التالون', 'Scroll team next')}
+                  aria-label={teamT.nextAria}
                   className="size-11 rounded-[var(--radius-md)] border border-[var(--border)] bg-card flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-[var(--border-hover)] hover:scale-105 active:scale-95 transition-all duration-150 cursor-pointer"
                 >
                   {isRtl ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
@@ -106,9 +116,7 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
               className="mt-6 flex items-stretch justify-start lg:justify-center gap-4 overflow-x-auto touch-scroll-x no-scrollbar pb-2"
             >
               {VIAARA_TEAM.map((member) => {
-                const memberName = pick(member.name.ar, member.name.en);
-                const memberRole = pick(member.role.ar, member.role.en);
-                const memberDesc = pick(member.description.ar, member.description.en);
+                const copy = getMemberCopy(member);
                 const isSelected = activeCompactId === member.id;
 
                 return (
@@ -126,45 +134,45 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
                   >
                     <TeamPhoto
                       src={member.photo}
-                      alt={`${teamT.photoAltPrefix} ${memberName}`}
+                      alt={`${teamT.photoAltPrefix} ${copy.name}`}
                       isLiteMode={isLiteMode}
                       className="size-14 rounded-full ring-2 ring-[var(--border)] shrink-0"
                       imgClassName={isLiteMode ? '' : 'group-hover:scale-[1.04]'}
                     />
                     <span className="text-[13px] font-bold text-foreground leading-tight">
-                      {memberName}
+                      {copy.name}
                     </span>
                     <span
                       className={`text-[13px] font-semibold text-primary leading-tight ${roleBadgeTypography}`}
                     >
-                      {memberRole}
+                      {copy.role}
                     </span>
-                    <span className="sr-only">{memberDesc}</span>
+                    <span className="sr-only">{copy.description}</span>
                   </button>
                 );
               })}
             </div>
 
             {isLiteMode ? (
-              activeMember && (
+              activeMember && activeCopy && (
                 <div className="viaara-card mx-auto mt-4 max-w-2xl px-5 py-4 text-center">
                   <p className="text-[14px] font-bold text-foreground">
-                    {pick(activeMember.name.ar, activeMember.name.en)}{' '}
+                    {activeCopy.name}{' '}
                     <span className="text-muted-foreground" aria-hidden="true">
                       ·
                     </span>{' '}
                     <span className={`text-[13px] text-primary font-semibold ${roleBadgeTypography}`}>
-                      {pick(activeMember.role.ar, activeMember.role.en)}
+                      {activeCopy.role}
                     </span>
                   </p>
                   <p className="mt-2 max-w-[65ch] mx-auto text-[14px] leading-relaxed text-muted-foreground">
-                    {pick(activeMember.description.ar, activeMember.description.en)}
+                    {activeCopy.description}
                   </p>
                 </div>
               )
             ) : (
               <AnimatePresence mode="wait" initial={false}>
-                {activeMember && (
+                {activeMember && activeCopy && (
                   <motion.div
                     key={activeMember.id}
                     initial={{ opacity: 0, scale: 0.97, y: 4 }}
@@ -174,18 +182,18 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
                     className="viaara-card mx-auto mt-4 max-w-2xl px-5 py-4 text-center"
                   >
                     <p className="text-[14px] font-bold text-foreground">
-                      {pick(activeMember.name.ar, activeMember.name.en)}{' '}
+                      {activeCopy.name}{' '}
                       <span className="text-muted-foreground" aria-hidden="true">
                         ·
                       </span>{' '}
                       <span
                         className={`text-[13px] text-primary font-semibold ${roleBadgeTypography}`}
                       >
-                        {pick(activeMember.role.ar, activeMember.role.en)}
+                        {activeCopy.role}
                       </span>
                     </p>
                     <p className="mt-2 max-w-[65ch] mx-auto text-[14px] leading-relaxed text-muted-foreground">
-                      {pick(activeMember.description.ar, activeMember.description.en)}
+                      {activeCopy.description}
                     </p>
                   </motion.div>
                 )}
@@ -223,29 +231,27 @@ export const TeamSection: React.FC<TeamSectionProps> = React.memo(
 
           <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch text-start">
             {VIAARA_TEAM.map((member, idx) => {
-              const memberName = pick(member.name.ar, member.name.en);
-              const memberRole = pick(member.role.ar, member.role.en);
-              const memberDesc = pick(member.description.ar, member.description.en);
+              const copy = getMemberCopy(member);
 
               return (
                 <Reveal key={member.id} variant="card" delayMs={idx * 65} className="h-full">
                   <article className="viaara-card viaara-card-interactive group h-full flex flex-col p-6">
                     <TeamPhoto
                       src={member.photo}
-                      alt={`${teamT.photoAltPrefix} ${memberName}`}
+                      alt={`${teamT.photoAltPrefix} ${copy.name}`}
                       isLiteMode={isLiteMode}
                       className="aspect-square w-full rounded-[var(--radius-lg)] border border-[var(--border)]"
                       imgClassName={isLiteMode ? '' : 'group-hover:scale-[1.03]'}
                     />
                     <div className="mt-5 flex flex-1 flex-col">
                       <h3 className="text-[18px] font-bold text-foreground leading-[1.3]">
-                        {memberName}
+                        {copy.name}
                       </h3>
                       <p className={`mt-1.5 text-[13px] font-semibold text-primary ${roleBadgeTypography}`}>
-                        {memberRole}
+                        {copy.role}
                       </p>
                       <p className="mt-3 max-w-[65ch] text-[14px] sm:text-[15px] leading-relaxed text-muted-foreground">
-                        {memberDesc}
+                        {copy.description}
                       </p>
                     </div>
                   </article>

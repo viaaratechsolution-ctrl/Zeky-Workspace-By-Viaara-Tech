@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { formatRelativeDue } from '../../utils/dates';
+import { formatTemplate } from '../../i18n/loadLocale';
+import { formatNumberLocale, formatRelativeDue } from '../../utils/dates';
 import { DemoScreenId, IndustryConfig, RuntimeTask } from '../demoTypes';
 
 interface MyTaskScreenProps {
@@ -31,7 +32,8 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
   onCompleteTask,
   onNavigate,
 }) => {
-  const { lang, isRtl, pick } = useLanguage();
+  const { lang, isRtl, t, pickText } = useLanguage();
+  const mt = t.demo.myTask;
   const [noteInput, setNoteInput] = useState('');
 
   const due = formatRelativeDue(activeTask.dueOffsetDays, lang);
@@ -50,20 +52,20 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
       {/* Pinned Task Switcher Chips */}
       <div className="shrink-0 bg-[var(--phone-surface)] border-b border-[var(--phone-border)] px-3.5 py-2">
         <div className="flex items-center gap-1.5 overflow-x-auto touch-scroll-x no-scrollbar">
-          {tasks.slice(0, 5).map((t) => {
-            const isSelected = t.id === activeTask.id;
+          {tasks.slice(0, 5).map((taskItem) => {
+            const isSelected = taskItem.id === activeTask.id;
             return (
               <button
-                key={t.id}
+                key={taskItem.id}
                 type="button"
-                onClick={() => onSelectTask(t.id)}
+                onClick={() => onSelectTask(taskItem.id)}
                 className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-[12px] font-bold border transition cursor-pointer tabular-nums ${
                   isSelected
                     ? 'bg-[var(--phone-accent-soft)] border-[var(--phone-accent)] text-[var(--phone-accent)]'
                     : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                {t.refCode} · {t.progress}%
+                {taskItem.refCode} · {formatNumberLocale(taskItem.progress, lang)}%
               </button>
             );
           })}
@@ -77,26 +79,25 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--phone-accent)]">
               <ClipboardCheck className="size-4" />
-              {pick('تنفيذ المهمة المسندة', 'Assigned Task Execution')}
+              {mt.assignedExecution}
             </span>
             <span className="text-[12px] text-slate-500 tabular-nums">{due.short}</span>
           </div>
 
           <h4 className="text-[16px] font-extrabold text-slate-900 leading-snug">
-            {pick(activeTask.title.ar, activeTask.title.en)}
+            {pickText(activeTask.title)}
           </h4>
           <p className="text-[12px] text-slate-500">
-            {pick(activeTask.locationLabel.ar, activeTask.locationLabel.en)} ·{' '}
-            {activeTask.unitOrItemCode}
+            {pickText(activeTask.locationLabel)} · {activeTask.unitOrItemCode}
           </p>
 
           <div className="pt-1 space-y-1.5">
             <div className="flex items-center justify-between text-[12px]">
               <span className="text-slate-700 font-semibold">
-                {pick(
-                  `تم إنجاز ${doneSteps} من ${activeTask.steps.length} خطوات`,
-                  `${doneSteps} of ${activeTask.steps.length} steps done`
-                )}
+                {formatTemplate(mt.stepsDoneTemplate, {
+                  done: formatNumberLocale(doneSteps, lang),
+                  total: formatNumberLocale(activeTask.steps.length, lang),
+                })}
               </span>
               <span className="font-extrabold tabular-nums text-[var(--phone-accent)]">
                 <AnimatedNumber value={activeTask.progress} suffix="%" durationMs={320} />
@@ -114,7 +115,7 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
         {/* Checklist Steps */}
         <section className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2 shadow-2xs">
           <h5 className="text-[13px] font-bold text-slate-900">
-            {pick('خطوات قائمة المراجعة', 'Checklist Steps')}
+            {mt.checklistSteps}
           </h5>
           <div className="space-y-2">
             {activeTask.steps.map((step) => (
@@ -134,7 +135,7 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
                     step.done ? 'line-through text-slate-400' : 'text-slate-800 font-semibold'
                   }`}
                 >
-                  {pick(step.label.ar, step.label.en)}
+                  {pickText(step.label)}
                 </span>
               </button>
             ))}
@@ -145,12 +146,12 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
         <section className="rounded-2xl bg-[var(--phone-surface)] border border-[var(--phone-border)] p-3.5 space-y-2.5 shadow-2xs">
           <span className="flex items-center gap-1.5 text-[13px] font-bold text-slate-900">
             <FileCheck className="size-4 text-[var(--phone-accent)]" />
-            {pick('ملاحظة ميدانية', 'Execution Note')}
+            {mt.executionNote}
           </span>
 
           {activeTask.notes.slice(-2).map((n) => (
             <div key={n.id} className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[12px]">
-              <p className="text-slate-700">{pick(n.text.ar, n.text.en)}</p>
+              <p className="text-slate-700">{pickText(n.text)}</p>
             </div>
           ))}
 
@@ -159,12 +160,12 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
               type="text"
               value={noteInput}
               onChange={(e) => setNoteInput(e.target.value)}
-              placeholder={pick('أضف ملاحظة التنفيذ...', 'Add execution note...')}
+              placeholder={mt.addNotePlaceholder}
               className="flex-1 min-w-0 min-h-[40px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-[var(--phone-accent)] focus:outline-none"
             />
             <button
               type="submit"
-              aria-label={pick('حفظ الملاحظة', 'Save note')}
+              aria-label={mt.saveNoteAria}
               className="size-10 rounded-xl bg-[var(--phone-accent)] text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Send className={`size-4 ${isRtl ? '-scale-x-100' : ''}`} />
@@ -180,9 +181,7 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
           onClick={() => onCompleteTask(activeTask.id)}
           className="min-h-[44px] rounded-xl bg-[var(--phone-accent)] text-white px-3 text-[13px] font-bold cursor-pointer"
         >
-          {activeTask.status === 'completed'
-            ? pick('✓ مكتملة', '✓ Completed')
-            : pick('إتمام المهمة', 'Complete Task')}
+          {activeTask.status === 'completed' ? mt.completedCheck : mt.completeTask}
         </button>
 
         <button
@@ -190,7 +189,7 @@ export const MyTaskScreen: React.FC<MyTaskScreenProps> = React.memo(({
           onClick={() => onNavigate('performance')}
           className="min-h-[44px] rounded-xl bg-slate-100 border border-slate-200 text-slate-800 hover:bg-slate-200/70 px-3 text-[13px] font-bold cursor-pointer"
         >
-          {pick('التقارير', 'Reports')}
+          {mt.reports}
         </button>
       </div>
     </div>

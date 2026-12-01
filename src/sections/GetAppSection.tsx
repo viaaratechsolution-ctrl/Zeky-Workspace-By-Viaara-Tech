@@ -32,43 +32,34 @@ export const ZEKY_APP_LINKS = [
   {
     key: 'android' as const,
     href: 'https://play.google.com/store/apps/details?id=com.abdalluh.zeky',
-    eyebrowAr: 'احصل عليه من',
-    eyebrowEn: 'Get it on',
-    labelAr: 'Google Play',
-    labelEn: 'Google Play',
-    footerAr: 'Google Play',
-    footerEn: 'Google Play',
+    eyebrowKey: 'androidEyebrow' as const,
+    labelKey: 'androidLabel' as const,
+    footerKey: 'androidFooter' as const,
     isLtrLabel: true,
     icon: AndroidIcon,
   },
   {
     key: 'ios' as const,
     href: 'https://apps.apple.com/app/id6759226041',
-    eyebrowAr: 'حمّله من',
-    eyebrowEn: 'Download on the',
-    labelAr: 'App Store',
-    labelEn: 'App Store',
-    footerAr: 'App Store',
-    footerEn: 'App Store',
+    eyebrowKey: 'iosEyebrow' as const,
+    labelKey: 'iosLabel' as const,
+    footerKey: 'iosFooter' as const,
     isLtrLabel: true,
     icon: AppleIcon,
   },
   {
     key: 'web' as const,
     href: 'https://zeky.viaara-tech.com/',
-    eyebrowAr: 'افتحه على',
-    eyebrowEn: 'Open in your',
-    labelAr: 'المتصفح',
-    labelEn: 'Web Browser',
-    footerAr: 'افتح على الويب',
-    footerEn: 'Open on Web',
+    eyebrowKey: 'webEyebrow' as const,
+    labelKey: 'webLabel' as const,
+    footerKey: 'webFooter' as const,
     isLtrLabel: false,
     icon: Globe,
   },
 ];
 
 export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
-  const { lang, pick } = useLanguage();
+  const { lang, t } = useLanguage();
   const { isLiteMode } = useMotionProfile();
   const labelStyle = lang === 'en' ? 'uppercase tracking-wider' : '';
 
@@ -87,26 +78,16 @@ export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
     return () => observer.disconnect();
   }, [isLiteMode]);
 
+  const ga = t.getApp;
+
   const highlights = useMemo(
     () => [
-      {
-        icon: CheckSquare,
-        label: pick('المهام وقوائم المراجعة', 'Tasks & checklists'),
-      },
-      {
-        icon: MessageSquare,
-        label: pick('محادثة الفريق', 'Team chat'),
-      },
-      {
-        icon: Mic,
-        label: pick('التسجيل الصوتي', 'Voice recording'),
-      },
-      {
-        icon: BarChart3,
-        label: pick('متابعة الأداء', 'Live performance'),
-      },
+      { icon: CheckSquare, label: ga.chips.tasks },
+      { icon: MessageSquare, label: ga.chips.chat },
+      { icon: Mic, label: ga.chips.voice },
+      { icon: BarChart3, label: ga.chips.performance },
     ],
-    [pick]
+    [ga.chips]
   );
 
   const androidUrl = ZEKY_APP_LINKS[0].href;
@@ -180,7 +161,7 @@ export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
           {/* 2. Small Label (24px below logo) */}
           <Reveal delayMs={65} className="mt-6">
             <p className={`text-zeky-label text-[13px] font-semibold ${labelStyle}`}>
-              {pick('حمّل التطبيق', 'Download')}
+              {ga.label}
             </p>
           </Reveal>
 
@@ -190,33 +171,20 @@ export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
               id="get-app-heading"
               className="text-balance text-[length:var(--text-section)] font-bold leading-[1.2] text-foreground"
             >
-              {lang === 'ar' ? (
-                <>
-                  حمّل{' '}
-                  <bdi dir="ltr" className="text-gradient-zeky">
-                    Zeky
-                  </bdi>{' '}
-                  على جهازك
-                </>
-              ) : (
-                <>
-                  Get <span className="text-gradient-zeky">Zeky</span> on your device
-                </>
-              )}
+              {ga.headingPrefix}{' '}
+              <bdi dir="ltr" className="text-gradient-zeky">
+                Zeky
+              </bdi>{' '}
+              {ga.headingSuffix}
             </h2>
           </Reveal>
 
           {/* 4. Supporting Text (24px below heading, max-w 560px) */}
           <Reveal delayMs={195} className="mt-6">
             <p className="mx-auto max-w-[560px] text-[16px] sm:text-[17px] text-muted-foreground">
-              {lang === 'ar' ? (
-                <>
-                  تطبيق واحد لمهامك وفريقك وأدائك. متاح على أندرويد و
-                  <bdi dir="ltr">iOS</bdi> والويب.
-                </>
-              ) : (
-                'One app for your tasks, your team, and your performance. Available on Android, iOS, and the web.'
-              )}
+              {ga.subtitleBeforeIos}
+              <bdi dir="ltr">{ga.subtitleIos}</bdi>
+              {ga.subtitleAfterIos}
             </p>
           </Reveal>
 
@@ -225,6 +193,8 @@ export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
             <div className="mx-auto flex w-full flex-col items-center justify-center gap-4 md:flex-row">
               {ZEKY_APP_LINKS.map((item) => {
                 const Icon = item.icon;
+                const eyebrow = ga[item.eyebrowKey];
+                const label = ga[item.labelKey];
                 return (
                   <a
                     key={item.key}
@@ -236,14 +206,10 @@ export const GetAppSection: React.FC<GetAppSectionProps> = React.memo(() => {
                     <Icon className="size-6 text-primary shrink-0" />
                     <span className="min-w-0 flex flex-col">
                       <span className="text-[11px] font-medium leading-tight text-slate-300 truncate">
-                        {pick(item.eyebrowAr, item.eyebrowEn)}
+                        {eyebrow}
                       </span>
                       <span className="mt-0.5 text-[14px] font-bold leading-tight text-white whitespace-nowrap">
-                        {item.isLtrLabel ? (
-                          <bdi dir="ltr">{pick(item.labelAr, item.labelEn)}</bdi>
-                        ) : (
-                          pick(item.labelAr, item.labelEn)
-                        )}
+                        {item.isLtrLabel ? <bdi dir="ltr">{label}</bdi> : label}
                       </span>
                     </span>
                   </a>

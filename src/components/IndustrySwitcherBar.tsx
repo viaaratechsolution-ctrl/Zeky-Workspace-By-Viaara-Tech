@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Home } from 'lucide-react';
 import { motion } from 'motion/react';
-import { INDUSTRY_SUMMARIES } from '../data/industryIndex';
 import { useLanguage } from '../i18n/LanguageContext';
 import { INDUSTRY_ICONS } from '../utils/icons';
 import { useMotionProfile } from '../utils/motion';
@@ -13,7 +12,7 @@ interface IndustrySwitcherBarProps {
 
 export const IndustrySwitcherBar: React.FC<IndustrySwitcherBarProps> = React.memo(
   ({ activeSlug, onSelectIndustry }) => {
-    const { pick } = useLanguage();
+    const { t, summaries } = useLanguage();
     const { prefersReducedMotion, isLiteMode } = useMotionProfile();
     const activeButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -37,14 +36,14 @@ export const IndustrySwitcherBar: React.FC<IndustrySwitcherBarProps> = React.mem
           <button
             type="button"
             onClick={() => onSelectIndustry('/')}
-            aria-label={pick('الرئيسية', 'Home')}
+            aria-label={t.industryPage.allAria}
             className="min-h-[44px] sm:min-h-[40px] shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:border-[var(--border-hover)] transition-colors duration-150 cursor-pointer"
           >
             <Home className="size-4" />
-            <span>{pick('الكل', 'All')}</span>
+            <span>{t.industryPage.allBtn}</span>
           </button>
 
-          {INDUSTRY_SUMMARIES.map((item) => {
+          {summaries.map((item) => {
             const Icon = INDUSTRY_ICONS[item.icon];
             const isActive = item.slug === activeSlug;
             return (
@@ -71,7 +70,7 @@ export const IndustrySwitcherBar: React.FC<IndustrySwitcherBarProps> = React.mem
                   />
                 )}
                 <Icon className="relative z-10 size-4 shrink-0" />
-                <span className="relative z-10">{pick(item.name.ar, item.name.en)}</span>
+                <span className="relative z-10">{item.name}</span>
               </button>
             );
           })}
